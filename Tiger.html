@@ -11,26 +11,50 @@ h1{color:var(--blue);margin-bottom:4px}.sub{color:var(--muted);margin-top:0}
 nav{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0}
 nav button{border:0;border-radius:7px;padding:10px 14px;background:#374151;color:white;cursor:pointer}
 nav button.active{background:#0284c7}
-section{display:none}section.active{display:block}
+section{display:block;scroll-margin-top:18px}
 .card{background:var(--panel);padding:17px;margin:14px 0;border-radius:10px}
 h2{color:var(--blue);margin-top:8px}h3{color:var(--yellow);margin-bottom:8px}
 pre{white-space:pre;overflow-x:auto;background:var(--panel2);color:var(--green);padding:14px;border-radius:7px;font-size:14px}
 .note{color:var(--yellow);font-size:13px}.desc{color:var(--muted);margin:4px 0 10px}
 code{color:var(--green)}.tag{display:inline-block;background:#334155;padding:2px 7px;border-radius:5px;font-size:12px;color:#e2e8f0}
+
+.main-nav{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.main-nav button{font-size:17px;font-weight:700;padding:13px 22px;background:#1e3a5f;border:1px solid #3b82f6}
+.main-nav button.active{background:#0369a1}
+.toc{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:12px;background:#1f2937;border:1px solid #374151;border-radius:10px;margin:12px 0 22px}
+.toc strong{margin-right:5px;color:#bae6fd}
+.toc button{border:0;border-radius:6px;padding:8px 11px;background:#374151;color:white;cursor:pointer}
+.toc button:hover,.main-nav button:hover{background:#075985}
+.page-panel{display:none}
+.page-panel.active{display:block}
+#ospfPage{scroll-margin-top:16px}
+.diagram{background:#f8fafc;border-radius:10px;padding:12px;overflow-x:auto;margin:12px 0}
+.diagram svg{display:block;width:100%;height:auto;min-width:540px}
+.iptable{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+.iptable th,.iptable td{padding:9px;border:1px solid #475569;text-align:left}
+.iptable th{background:#334155}.iptable td{background:#111c2d}
 </style>
 </head>
 <body>
-<nav>
-<button class="active" onclick="tab('switching',this)">ネットワーク構築</button>
-<button onclick="tab('routing',this)">ルーティング</button>
-<button onclick="tab('services',this)">IPサービス</button>
-<button onclick="tab('security',this)">セキュリティ</button>
-<button onclick="tab('redundancy',this)">冗長化</button>
-<button onclick="tab('checks',this)">確認コマンド</button>
-<button onclick="tab('reference',this)">早見表</button>
+<header id="top">
+<h1 style="color:var(--blue);margin:0 0 12px">Cisco Network Tiger</h1>
+<nav class="main-nav">
+<button class="active" onclick="showPage('templatePage',this)">Template一覧</button>
+<button onclick="showPage('ospfPage',this)">OSPF例</button>
 </nav>
+<div id="templateToc" class="toc">
+<strong>Template一覧 目次：</strong>
+<button onclick="jumpTo('switching')">ネットワーク構築</button>
+<button onclick="jumpTo('routing')">ルーティング</button>
+<button onclick="jumpTo('services')">IPサービス</button>
+<button onclick="jumpTo('security')">セキュリティ</button>
+<button onclick="jumpTo('redundancy')">冗長化</button>
+<button onclick="jumpTo('checks')">確認コマンド</button>
+<button onclick="jumpTo('reference')">早見表</button>
+</div>
+</header>
 
-<section id="switching" class="active">
+<div id="templatePage" class="page-panel active"><section id="switching">
 <h2>① ネットワーク構築の基本の型</h2>
 <div class="card"><h3>1. VLAN作成</h3><p class="desc">スイッチにVLANを作成する。</p><pre>enable
 configure terminal
@@ -454,12 +478,242 @@ reload</pre><p class="note">保存コマンドは競技ルール・作業指示�
 /32 = host route</pre><p class="note">通常のサブネットではネットワークアドレスとブロードキャストアドレスを除く。/31は対応するPoint-to-Pointリンク等で例外的に利用。</p></div>
 </section>
 
+</div>
+
+<div id="ospfPage" class="page-panel">
+<h2>OSPF構成例</h2>
+<p class="desc">Cisco Packet Tracer向け。ルーター間はEthernet直結を想定。インターフェース名は使用機種に合わせて読み替える。</p>
+<div class="card">
+<h3>① ルーター2台・シングルエリア（Area 0）</h3>
+<div class="diagram">
+<svg viewBox="0 0 820 250" role="img" aria-label="OSPFルーター2台構成">
+<rect x="35" y="65" width="220" height="100" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+<text x="145" y="95" text-anchor="middle" font-size="22" font-weight="bold" fill="#1e3a8a">Router A</text>
+<text x="145" y="122" text-anchor="middle" font-size="14" fill="#1e40af">G0/0 192.168.12.1/30</text>
+<text x="145" y="145" text-anchor="middle" font-size="14" fill="#1e40af">LAN 192.168.1.0/24</text>
+<rect x="565" y="65" width="220" height="100" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+<text x="675" y="95" text-anchor="middle" font-size="22" font-weight="bold" fill="#14532d">Router B</text>
+<text x="675" y="122" text-anchor="middle" font-size="14" fill="#166534">G0/0 192.168.12.2/30</text>
+<text x="675" y="145" text-anchor="middle" font-size="14" fill="#166534">LAN 192.168.2.0/24</text>
+<line x1="255" y1="115" x2="565" y2="115" stroke="#334155" stroke-width="5"/>
+<rect x="335" y="78" width="150" height="72" rx="9" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+<text x="410" y="108" text-anchor="middle" font-size="20" font-weight="bold" fill="#92400e">Area 0</text>
+<text x="410" y="130" text-anchor="middle" font-size="14" fill="#92400e">OSPF</text>
+<text x="145" y="205" text-anchor="middle" font-size="14" fill="#334155">LAN-A：192.168.1.0/24</text>
+<text x="675" y="205" text-anchor="middle" font-size="14" fill="#334155">LAN-B：192.168.2.0/24</text>
+</svg>
+</div>
+<table class="iptable"><tr><th>機器</th><th>IF</th><th>IPアドレス</th><th>用途</th></tr>
+<tr><td>Router A</td><td>G0/0</td><td>192.168.12.1/30</td><td>Router B接続</td></tr>
+<tr><td>Router A</td><td>G0/1</td><td>192.168.1.1/24</td><td>LAN-A</td></tr>
+<tr><td>Router B</td><td>G0/0</td><td>192.168.12.2/30</td><td>Router A接続</td></tr>
+<tr><td>Router B</td><td>G0/1</td><td>192.168.2.1/24</td><td>LAN-B</td></tr></table>
+<h3>Router A</h3>
+<pre>enable
+configure terminal
+interface gigabitEthernet 0/0
+ ip address 192.168.12.1 255.255.255.252
+ no shutdown
+exit
+interface gigabitEthernet 0/1
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+exit
+router ospf 1
+ router-id 1.1.1.1
+ network 192.168.12.0 0.0.0.3 area 0
+ network 192.168.1.0 0.0.0.255 area 0
+end</pre>
+<h3>Router B</h3>
+<pre>enable
+configure terminal
+interface gigabitEthernet 0/0
+ ip address 192.168.12.2 255.255.255.252
+ no shutdown
+exit
+interface gigabitEthernet 0/1
+ ip address 192.168.2.1 255.255.255.0
+ no shutdown
+exit
+router ospf 1
+ router-id 2.2.2.2
+ network 192.168.12.0 0.0.0.3 area 0
+ network 192.168.2.0 0.0.0.255 area 0
+end</pre>
+<p class="note">成功すると、Router Aは192.168.2.0/24、Router Bは192.168.1.0/24をOSPF経由で学習する。</p>
+</div>
+
+<div class="card">
+<h3>② ルーター3台・シングルエリア（Area 0）</h3>
+<div class="diagram">
+<svg viewBox="0 0 900 270" role="img" aria-label="OSPFルーター3台シングルエリア構成">
+<rect x="20" y="75" width="220" height="105" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+<text x="130" y="108" text-anchor="middle" font-size="21" font-weight="bold" fill="#1e3a8a">Router A</text>
+<text x="130" y="135" text-anchor="middle" font-size="14" fill="#1e40af">192.168.12.1/30</text>
+<text x="130" y="158" text-anchor="middle" font-size="13" fill="#1e40af">LAN 192.168.1.0/24</text>
+<rect x="340" y="75" width="220" height="105" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+<text x="450" y="108" text-anchor="middle" font-size="21" font-weight="bold" fill="#92400e">Router B</text>
+<text x="450" y="135" text-anchor="middle" font-size="14" fill="#92400e">.12.2 / .23.1</text>
+<text x="450" y="158" text-anchor="middle" font-size="13" fill="#92400e">中継ルーター</text>
+<rect x="660" y="75" width="220" height="105" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+<text x="770" y="108" text-anchor="middle" font-size="21" font-weight="bold" fill="#14532d">Router C</text>
+<text x="770" y="135" text-anchor="middle" font-size="14" fill="#166534">192.168.23.2/30</text>
+<text x="770" y="158" text-anchor="middle" font-size="13" fill="#166534">LAN 192.168.3.0/24</text>
+<line x1="240" y1="127" x2="340" y2="127" stroke="#334155" stroke-width="5"/>
+<line x1="560" y1="127" x2="660" y2="127" stroke="#334155" stroke-width="5"/>
+<rect x="300" y="15" width="300" height="38" rx="9" fill="#fef3c7" stroke="#d97706"/>
+<text x="450" y="40" text-anchor="middle" font-size="18" font-weight="bold" fill="#92400e">全ルーター：OSPF Area 0</text>
+<text x="290" y="115" text-anchor="middle" font-size="12" fill="#334155">192.168.12.0/30</text>
+<text x="610" y="115" text-anchor="middle" font-size="12" fill="#334155">192.168.23.0/30</text>
+<text x="130" y="220" text-anchor="middle" font-size="14" fill="#334155">LAN-A</text>
+<text x="770" y="220" text-anchor="middle" font-size="14" fill="#334155">LAN-C</text>
+</svg>
+</div>
+<table class="iptable"><tr><th>機器</th><th>IF</th><th>IPアドレス</th><th>用途</th></tr>
+<tr><td>Router A</td><td>G0/0</td><td>192.168.12.1/30</td><td>Router B</td></tr>
+<tr><td>Router A</td><td>G0/1</td><td>192.168.1.1/24</td><td>LAN-A</td></tr>
+<tr><td>Router B</td><td>G0/0</td><td>192.168.12.2/30</td><td>Router A</td></tr>
+<tr><td>Router B</td><td>G0/1</td><td>192.168.23.1/30</td><td>Router C</td></tr>
+<tr><td>Router C</td><td>G0/0</td><td>192.168.23.2/30</td><td>Router B</td></tr>
+<tr><td>Router C</td><td>G0/1</td><td>192.168.3.1/24</td><td>LAN-C</td></tr></table>
+<h3>Router A</h3>
+<pre>interface gigabitEthernet 0/0
+ ip address 192.168.12.1 255.255.255.252
+ no shutdown
+interface gigabitEthernet 0/1
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+router ospf 1
+ router-id 1.1.1.1
+ network 192.168.12.0 0.0.0.3 area 0
+ network 192.168.1.0 0.0.0.255 area 0
+end</pre>
+<h3>Router B</h3>
+<pre>interface gigabitEthernet 0/0
+ ip address 192.168.12.2 255.255.255.252
+ no shutdown
+interface gigabitEthernet 0/1
+ ip address 192.168.23.1 255.255.255.252
+ no shutdown
+router ospf 1
+ router-id 2.2.2.2
+ network 192.168.12.0 0.0.0.3 area 0
+ network 192.168.23.0 0.0.0.3 area 0
+end</pre>
+<h3>Router C</h3>
+<pre>interface gigabitEthernet 0/0
+ ip address 192.168.23.2 255.255.255.252
+ no shutdown
+interface gigabitEthernet 0/1
+ ip address 192.168.3.1 255.255.255.0
+ no shutdown
+router ospf 1
+ router-id 3.3.3.3
+ network 192.168.23.0 0.0.0.3 area 0
+ network 192.168.3.0 0.0.0.255 area 0
+end</pre>
+</div>
+
+<div class="card">
+<h3>③ ルーター3台・マルチエリア（Area 1＋Area 0）</h3>
+<div class="diagram">
+<svg viewBox="0 0 900 270" role="img" aria-label="OSPFマルチエリア3台構成">
+<rect x="20" y="75" width="220" height="105" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+<text x="130" y="108" text-anchor="middle" font-size="21" font-weight="bold" fill="#1e3a8a">Router A</text>
+<text x="130" y="135" text-anchor="middle" font-size="14" fill="#1e40af">Area 1</text>
+<text x="130" y="158" text-anchor="middle" font-size="13" fill="#1e40af">LAN 10.1.1.0/24</text>
+<rect x="340" y="75" width="220" height="105" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+<text x="450" y="108" text-anchor="middle" font-size="21" font-weight="bold" fill="#92400e">Router B（ABR）</text>
+<text x="450" y="135" text-anchor="middle" font-size="14" fill="#92400e">Area 1 / Area 0</text>
+<text x="450" y="158" text-anchor="middle" font-size="13" fill="#92400e">境界ルーター</text>
+<rect x="660" y="75" width="220" height="105" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+<text x="770" y="108" text-anchor="middle" font-size="21" font-weight="bold" fill="#14532d">Router C</text>
+<text x="770" y="135" text-anchor="middle" font-size="14" fill="#166534">Area 0</text>
+<text x="770" y="158" text-anchor="middle" font-size="13" fill="#166534">LAN 10.3.3.0/24</text>
+<line x1="240" y1="127" x2="340" y2="127" stroke="#334155" stroke-width="5"/>
+<line x1="560" y1="127" x2="660" y2="127" stroke="#334155" stroke-width="5"/>
+<rect x="20" y="15" width="290" height="38" rx="9" fill="#dbeafe" stroke="#2563eb"/>
+<text x="165" y="40" text-anchor="middle" font-size="18" font-weight="bold" fill="#1e3a8a">Area 1</text>
+<rect x="590" y="15" width="290" height="38" rx="9" fill="#dcfce7" stroke="#16a34a"/>
+<text x="735" y="40" text-anchor="middle" font-size="18" font-weight="bold" fill="#14532d">Area 0（Backbone）</text>
+<text x="290" y="115" text-anchor="middle" font-size="12" fill="#334155">10.12.0.0/30</text>
+<text x="610" y="115" text-anchor="middle" font-size="12" fill="#334155">10.23.0.0/30</text>
+</svg>
+</div>
+<table class="iptable"><tr><th>機器</th><th>IF</th><th>IPアドレス</th><th>Area</th></tr>
+<tr><td>Router A</td><td>G0/0</td><td>10.12.0.1/30</td><td>Area 1</td></tr>
+<tr><td>Router A</td><td>G0/1</td><td>10.1.1.1/24</td><td>Area 1</td></tr>
+<tr><td>Router B</td><td>G0/0</td><td>10.12.0.2/30</td><td>Area 1</td></tr>
+<tr><td>Router B</td><td>G0/1</td><td>10.23.0.1/30</td><td>Area 0</td></tr>
+<tr><td>Router C</td><td>G0/0</td><td>10.23.0.2/30</td><td>Area 0</td></tr>
+<tr><td>Router C</td><td>G0/1</td><td>10.3.3.1/24</td><td>Area 0</td></tr></table>
+<h3>Router A（Area 1）</h3>
+<pre>interface gigabitEthernet 0/0
+ ip address 10.12.0.1 255.255.255.252
+ no shutdown
+interface gigabitEthernet 0/1
+ ip address 10.1.1.1 255.255.255.0
+ no shutdown
+router ospf 1
+ router-id 1.1.1.1
+ network 10.12.0.0 0.0.0.3 area 1
+ network 10.1.1.0 0.0.0.255 area 1
+end</pre>
+<h3>Router B（ABR）</h3>
+<pre>interface gigabitEthernet 0/0
+ ip address 10.12.0.2 255.255.255.252
+ no shutdown
+interface gigabitEthernet 0/1
+ ip address 10.23.0.1 255.255.255.252
+ no shutdown
+router ospf 1
+ router-id 2.2.2.2
+ network 10.12.0.0 0.0.0.3 area 1
+ network 10.23.0.0 0.0.0.3 area 0
+end</pre>
+<h3>Router C（Area 0）</h3>
+<pre>interface gigabitEthernet 0/0
+ ip address 10.23.0.2 255.255.255.252
+ no shutdown
+interface gigabitEthernet 0/1
+ ip address 10.3.3.1 255.255.255.0
+ no shutdown
+router ospf 1
+ router-id 3.3.3.3
+ network 10.23.0.0 0.0.0.3 area 0
+ network 10.3.3.0 0.0.0.255 area 0
+end</pre>
+<p class="note">Router BがArea 1とArea 0の両方に接続するABR。Router AからRouter CのLANは通常 <code>O IA</code> として学習される。非バックボーンエリアはArea 0に接続する設計が基本。</p>
+</div>
+
+<div class="card">
+<h3>OSPF共通の確認コマンド</h3>
+<pre>show ip ospf neighbor
+show ip ospf interface brief
+show ip ospf interface
+show ip route ospf
+show ip route
+show ip protocols
+ping 192.168.3.1
+traceroute 192.168.3.1</pre>
+<p class="note">隣接状態がFULLか、期待するOSPF経路がルーティングテーブルにあるかを確認する。</p>
+</div>
+<button onclick="window.scrollTo({top:0,behavior:'smooth'})">ページ上部へ戻る</button>
+</div>
+
 <script>
-function tab(id,btn){
- document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
- document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+function showPage(id,btn){
+ document.querySelectorAll('.page-panel').forEach(p=>p.classList.remove('active'));
  document.getElementById(id).classList.add('active');
+ document.querySelectorAll('.main-nav button').forEach(b=>b.classList.remove('active'));
  btn.classList.add('active');
+ const toc=document.getElementById('templateToc');
+ toc.style.display=(id==='templatePage')?'flex':'none';
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function jumpTo(id){
+ const target=document.getElementById(id);
+ if(target) target.scrollIntoView({behavior:'smooth',block:'start'});
 }
 </script>
 </body>
