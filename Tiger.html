@@ -61,11 +61,35 @@ code{color:var(--green)}.tag{display:inline-block;background:#334155;padding:2px
 
 .topology-layout{display:grid;grid-template-columns:48% 1fr;gap:16px;align-items:start;margin:12px 0}.topology-layout .diagram{float:none;width:100%;margin:0}.topology-layout .iptable{width:100%;display:table;margin:0}.router-config-grid{clear:both}.cli-output{white-space:pre;overflow-x:auto;max-width:100%;font:13px/1.55 Consolas,Monaco,monospace;color:#fca5a5;tab-size:8;margin:8px 0 16px}.cli-command{color:#86efac!important}.cli-prompt{color:#cbd5e1}.cli-result{color:#fca5a5}.output-example{grid-column:1/-1;min-width:0}.output-example pre{margin:6px 0 12px}#checksPage .cmd-row{min-width:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}#checksPage .cmd-code{white-space:pre-wrap;overflow-wrap:anywhere}.verify-table{table-layout:fixed}.verify-table th:nth-child(1){width:22%}.verify-table th:nth-child(2){width:25%}.verify-table td{overflow-wrap:anywhere}.verify-table pre{white-space:pre;overflow-x:auto}.router-config-grid pre{max-height:none}@media(max-width:760px){.topology-layout{grid-template-columns:1fr}#checksPage .cmd-row{grid-template-columns:1fr}.verify-table{table-layout:auto;display:block;overflow-x:auto}}
 </style>
+<style id="keyboard-lock-style">
+html:not(.tiger-unlocked),html:not(.tiger-unlocked) body{background:#fff!important;overflow:hidden!important}
+html:not(.tiger-unlocked) body{visibility:hidden!important}
+</style>
+<script>
+(function(){
+  const password = 'Yamachan';
+  let buffer = '';
+  function unlock(e){
+    if(e.ctrlKey || e.altKey || e.metaKey || e.isComposing || e.repeat) return;
+    if(e.key === 'Backspace'){buffer=buffer.slice(0,-1);e.preventDefault();return;}
+    if(e.key === 'Escape'){buffer='';return;}
+    if(e.key.length !== 1) return;
+    buffer=(buffer+e.key).slice(-password.length);
+    if(buffer === password){
+      document.documentElement.classList.add('tiger-unlocked');
+      window.removeEventListener('keydown',unlock,true);
+      buffer='';
+    }
+    e.preventDefault();
+  }
+  window.addEventListener('keydown',unlock,true);
+})();
+</script>
 </head>
 <body>
 <header id="top">
 <h1 style="color:var(--blue);margin:0 0 12px">Cisco Network</h1>
-<nav class="main-nav"><button class="active" onclick="showPage('templatePage',this)">Template一覧</button><button onclick="showPage('ospfPage',this)">OSPF例</button><button onclick="showPage('bgpPage',this)">BGP例</button><button onclick="showPage('eigrpPage',this)">EIGRP例</button><button onclick="showPage('hsrpPage',this)">HSRP例</button><button onclick="showPage('aclPage',this)">ACL例</button><button onclick="showPage('checksPage',this)">確認コマンド</button></nav>
+<nav class="main-nav"><button class="active" onclick="showPage('templatePage',this)">Template一覧</button><button onclick="showPage('ospfPage',this)">OSPF例</button><button onclick="showPage('bgpPage',this)">BGP例</button><button onclick="showPage('eigrpPage',this)">EIGRP例</button><button onclick="showPage('hsrpPage',this)">HSRP例</button><button onclick="showPage('aclPage',this)">ACL例</button><button onclick="showPage('checksPage',this)">確認コマンド</button><button onclick="showPage('redistPage',this)">再配送例</button><button onclick="showPage('natPage',this)">NAT例</button><button onclick="showPage('dhcpPage',this)">DHCP例</button><button onclick="showPage('calcPage',this)">ネットワーク計算機</button></nav>
 <div class="toc" id="templateToc">
 <strong>Template一覧 目次：</strong>
 <button onclick="jumpTo('switching')">ネットワーク構築</button>
@@ -534,7 +558,244 @@ Tracing the route to 192.168.1.1
 Internet  192.168.1.10  2          0011.2233.4455  ARPA   Gi0/0</span></pre></div></div><div class="cmd-row"><code class="cmd-code">show mac address-table</code><span class="cmd-meaning">スイッチが学習したMACアドレスとポート/VLANを表示する。</span><div class="output-example"><div class="cmd-meaning">出力例（代表例）</div><pre class="cli-output"><span class="cli-prompt">Router#</span><span class="cli-command">show mac address-table</span>
 <span class="cli-result">Vlan    Mac Address       Type       Ports
 10      0011.2233.4455    DYNAMIC    Fa0/1</span></pre></div></div></div></div>
-</section></div><div class="page-panel" id="ospfPage">
+</section></div><div class="page-panel" id="redistPage"><h2>再配送構成例</h2><p class="desc">各例は独立した構成です。CLI出力は模擬値です。機種・IOSによって対応コマンドが異なります。</p><div class="card"><h3>OSPF ⇔ EIGRP</h3><div class="topology-layout"><div class="diagram"><svg viewBox="0 0 900 220" role="img" aria-label="構成図"><line x1="110.0" x2="450.0" y1="110" y2="110" stroke="#334155" stroke-width="4"/><text x="280.0" y="49" text-anchor="middle" font-size="18" fill="#334155">10.0.12.0/30</text><line x1="450.0" x2="790.0" y1="110" y2="110" stroke="#334155" stroke-width="4"/><text x="620.0" y="49" text-anchor="middle" font-size="18" fill="#334155">10.0.23.0/30</text><rect x="10.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="110.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">Router A</text><text x="110.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">OSPF Area 0</text><rect x="350.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="450.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">Router B</text><text x="450.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">再配送点</text><rect x="690.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="790.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">Router C</text><text x="790.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">EIGRP</text></svg></div><table class="iptable"><tr><th>機器</th><th>IF</th><th>IPアドレス</th><th>用途</th></tr><tr><td>A</td><td>G0/0</td><td>10.0.12.1/30</td><td>B</td></tr><tr><td>A</td><td>G0/1</td><td>192.168.1.1/24</td><td>LAN-A</td></tr><tr><td>B</td><td>G0/0</td><td>10.0.12.2/30</td><td>A</td></tr><tr><td>B</td><td>G0/1</td><td>10.0.23.1/30</td><td>C</td></tr><tr><td>C</td><td>G0/0</td><td>10.0.23.2/30</td><td>B</td></tr><tr><td>C</td><td>G0/1</td><td>192.168.3.1/24</td><td>LAN-C</td></tr></table></div><div class="router-config-grid"><div class="router-config"><h3>Router A</h3><pre>enable
+configure terminal
+interface gigabitEthernet 0/0
+ ip address 10.0.12.1 255.255.255.252
+ no shutdown
+exit
+interface gigabitEthernet 0/1
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+exit
+router ospf 1
+ network 10.0.12.0 0.0.0.3 area 0
+ network 192.168.1.0 0.0.0.255 area 0
+end</pre></div><div class="router-config"><h3>Router B</h3><pre>enable
+configure terminal
+interface gigabitEthernet 0/0
+ ip address 10.0.12.2 255.255.255.252
+ no shutdown
+exit
+interface gigabitEthernet 0/1
+ ip address 10.0.23.1 255.255.255.252
+ no shutdown
+exit
+router ospf 1
+ network 10.0.12.0 0.0.0.3 area 0
+ redistribute eigrp 100 subnets
+exit
+router eigrp 100
+ network 10.0.23.0 0.0.0.3
+ no auto-summary
+ redistribute ospf 1 metric 10000 100 255 1 1500
+end</pre></div><div class="router-config"><h3>Router C</h3><pre>enable
+configure terminal
+interface gigabitEthernet 0/0
+ ip address 10.0.23.2 255.255.255.252
+ no shutdown
+exit
+interface gigabitEthernet 0/1
+ ip address 192.168.3.1 255.255.255.0
+ no shutdown
+exit
+router eigrp 100
+ network 10.0.23.0 0.0.0.3
+ network 192.168.3.0 0.0.0.255
+ no auto-summary
+end</pre></div></div><p class="note">Bで相互再配送。AではO E2、CではD EXを確認。複数の再配送点では経路タグ等でループを防止する。</p><table class="verify-table"><tr><th>確認コマンド</th><th>主な確認内容</th><th>出力例（模擬）</th></tr><tr><td class="cli-command">show ip route ospf</td><td>外部経路</td><td><pre class="cli-output"><span class="cli-prompt">A#</span><span class="cli-command">show ip route ospf</span>
+<span class="cli-result">O E2 192.168.3.0/24 [110/20] via 10.0.12.2, 00:00:21, GigabitEthernet0/0</span></pre></td></tr><tr><td class="cli-command">show ip route eigrp</td><td>外部経路</td><td><pre class="cli-output"><span class="cli-prompt">C#</span><span class="cli-command">show ip route eigrp</span>
+<span class="cli-result">D EX 192.168.1.0/24 [170/30720] via 10.0.23.1, 00:00:21, GigabitEthernet0/0</span></pre></td></tr></table></div><div class="card"><h3>OSPF ⇔ BGP</h3><div class="topology-layout"><div class="diagram"><svg viewBox="0 0 900 220" role="img" aria-label="構成図"><line x1="110.0" x2="450.0" y1="110" y2="110" stroke="#334155" stroke-width="4"/><text x="280.0" y="49" text-anchor="middle" font-size="18" fill="#334155">10.0.12.0/30</text><line x1="450.0" x2="790.0" y1="110" y2="110" stroke="#334155" stroke-width="4"/><text x="620.0" y="49" text-anchor="middle" font-size="18" fill="#334155">10.0.23.0/30</text><rect x="10.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="110.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">Router A</text><text x="110.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">OSPF Area 0</text><rect x="350.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="450.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">Router B</text><text x="450.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">再配送点</text><rect x="690.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="790.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">Router C</text><text x="790.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">BGP</text></svg></div><table class="iptable"><tr><th>機器</th><th>IF</th><th>IPアドレス</th><th>用途</th></tr><tr><td>A</td><td>G0/0</td><td>10.0.12.1/30</td><td>B</td></tr><tr><td>A</td><td>G0/1</td><td>192.168.1.1/24</td><td>LAN-A</td></tr><tr><td>B</td><td>G0/0</td><td>10.0.12.2/30</td><td>A</td></tr><tr><td>B</td><td>G0/1</td><td>10.0.23.1/30</td><td>C</td></tr><tr><td>C</td><td>G0/0</td><td>10.0.23.2/30</td><td>B</td></tr><tr><td>C</td><td>G0/1</td><td>192.168.3.1/24</td><td>LAN-C</td></tr></table></div><div class="router-config-grid"><div class="router-config"><h3>Router A</h3><pre>enable
+configure terminal
+interface gigabitEthernet 0/0
+ ip address 10.0.12.1 255.255.255.252
+ no shutdown
+exit
+interface gigabitEthernet 0/1
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+exit
+router ospf 1
+ network 10.0.12.0 0.0.0.3 area 0
+ network 192.168.1.0 0.0.0.255 area 0
+end</pre></div><div class="router-config"><h3>Router B</h3><pre>enable
+configure terminal
+interface gigabitEthernet 0/0
+ ip address 10.0.12.2 255.255.255.252
+ no shutdown
+exit
+interface gigabitEthernet 0/1
+ ip address 10.0.23.1 255.255.255.252
+ no shutdown
+exit
+router ospf 1
+ network 10.0.12.0 0.0.0.3 area 0
+ redistribute bgp 65001 subnets
+exit
+router bgp 65001
+ neighbor 10.0.23.2 remote-as 65002
+ redistribute ospf 1
+end</pre></div><div class="router-config"><h3>Router C</h3><pre>enable
+configure terminal
+interface gigabitEthernet 0/0
+ ip address 10.0.23.2 255.255.255.252
+ no shutdown
+exit
+interface gigabitEthernet 0/1
+ ip address 192.168.3.1 255.255.255.0
+ no shutdown
+exit
+router bgp 65002
+ neighbor 10.0.23.1 remote-as 65001
+ network 192.168.3.0 mask 255.255.255.0
+end</pre></div></div><p class="note">BでeBGPとOSPFを相互再配送。実運用では再配送対象をフィルタする。</p><table class="verify-table"><tr><th>確認コマンド</th><th>主な確認内容</th><th>出力例（模擬）</th></tr><tr><td class="cli-command">show ip route ospf</td><td>外部経路</td><td><pre class="cli-output"><span class="cli-prompt">A#</span><span class="cli-command">show ip route ospf</span>
+<span class="cli-result">O E2 192.168.3.0/24 [110/20] via 10.0.12.2, 00:00:21, GigabitEthernet0/0</span></pre></td></tr><tr><td class="cli-command">show ip bgp</td><td>OSPF由来の経路</td><td><pre class="cli-output"><span class="cli-prompt">C#</span><span class="cli-command">show ip bgp</span>
+<span class="cli-result">   Network          Next Hop        Metric LocPrf Weight Path
+*&gt; 192.168.1.0      10.0.23.1             2             0 65001 ?</span></pre></td></tr></table></div><div class="card"><h3>OSPF ← Static</h3><div class="topology-layout"><div class="diagram"><svg viewBox="0 0 900 220" role="img" aria-label="構成図"><line x1="110.0" x2="450.0" y1="110" y2="110" stroke="#334155" stroke-width="4"/><text x="280.0" y="49" text-anchor="middle" font-size="18" fill="#334155">10.0.12.0/30</text><line x1="450.0" x2="790.0" y1="110" y2="110" stroke="#334155" stroke-width="4"/><text x="620.0" y="49" text-anchor="middle" font-size="18" fill="#334155">10.0.23.0/30</text><rect x="10.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="110.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">Router A</text><text x="110.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">OSPF Area 0</text><rect x="350.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="450.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">Router B</text><text x="450.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">再配送点</text><rect x="690.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="790.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">Router C</text><text x="790.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">Static</text></svg></div><table class="iptable"><tr><th>機器</th><th>IF</th><th>IPアドレス</th><th>用途</th></tr><tr><td>A</td><td>G0/0</td><td>10.0.12.1/30</td><td>B</td></tr><tr><td>A</td><td>G0/1</td><td>192.168.1.1/24</td><td>LAN-A</td></tr><tr><td>B</td><td>G0/0</td><td>10.0.12.2/30</td><td>A</td></tr><tr><td>B</td><td>G0/1</td><td>10.0.23.1/30</td><td>C</td></tr><tr><td>C</td><td>G0/0</td><td>10.0.23.2/30</td><td>B</td></tr><tr><td>C</td><td>G0/1</td><td>192.168.3.1/24</td><td>LAN-C</td></tr></table></div><div class="router-config-grid"><div class="router-config"><h3>Router A</h3><pre>enable
+configure terminal
+interface gigabitEthernet 0/0
+ ip address 10.0.12.1 255.255.255.252
+ no shutdown
+exit
+interface gigabitEthernet 0/1
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+exit
+router ospf 1
+ network 10.0.12.0 0.0.0.3 area 0
+ network 192.168.1.0 0.0.0.255 area 0
+end</pre></div><div class="router-config"><h3>Router B</h3><pre>enable
+configure terminal
+interface gigabitEthernet 0/0
+ ip address 10.0.12.2 255.255.255.252
+ no shutdown
+exit
+interface gigabitEthernet 0/1
+ ip address 10.0.23.1 255.255.255.252
+ no shutdown
+exit
+ip route 192.168.3.0 255.255.255.0 10.0.23.2
+router ospf 1
+ network 10.0.12.0 0.0.0.3 area 0
+ redistribute static subnets
+end</pre></div><div class="router-config"><h3>Router C</h3><pre>enable
+configure terminal
+interface gigabitEthernet 0/0
+ ip address 10.0.23.2 255.255.255.252
+ no shutdown
+exit
+interface gigabitEthernet 0/1
+ ip address 192.168.3.1 255.255.255.0
+ no shutdown
+exit
+ip route 0.0.0.0 0.0.0.0 10.0.23.1
+end</pre></div></div><p class="note">BのStatic経路をOSPFへ広告。Cの戻り経路はデフォルトルートで確保。</p><table class="verify-table"><tr><th>確認コマンド</th><th>主な確認内容</th><th>出力例（模擬）</th></tr><tr><td class="cli-command">show ip route ospf</td><td>外部経路</td><td><pre class="cli-output"><span class="cli-prompt">A#</span><span class="cli-command">show ip route ospf</span>
+<span class="cli-result">O E2 192.168.3.0/24 [110/20] via 10.0.12.2, 00:00:21, GigabitEthernet0/0</span></pre></td></tr><tr><td class="cli-command">show ip route static</td><td>再配送元</td><td><pre class="cli-output"><span class="cli-prompt">B#</span><span class="cli-command">show ip route static</span>
+<span class="cli-result">S    192.168.3.0/24 [1/0] via 10.0.23.2</span></pre></td></tr></table></div></div><div class="page-panel" id="natPage"><h2>NAT構成例</h2><p class="desc">各例は独立した構成です。CLI出力は模擬値です。機種・IOSによって対応コマンドが異なります。</p><div class="card"><h3>Static NAT</h3><div class="topology-layout"><div class="diagram"><svg viewBox="0 0 900 220" role="img" aria-label="構成図"><line x1="110.0" x2="450.0" y1="110" y2="110" stroke="#334155" stroke-width="4"/><text x="280.0" y="49" text-anchor="middle" font-size="18" fill="#334155">192.168.1.0/24</text><line x1="450.0" x2="790.0" y1="110" y2="110" stroke="#334155" stroke-width="4"/><text x="620.0" y="49" text-anchor="middle" font-size="18" fill="#334155">203.0.113.0/24</text><rect x="10.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="110.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">PC</text><text x="110.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">192.168.1.10</text><rect x="350.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="450.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">NAT Router</text><text x="450.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">inside / outside</text><rect x="690.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="790.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">Server</text><text x="790.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">203.0.113.100</text></svg></div><table class="iptable"><tr><th>機器</th><th>IF</th><th>IPアドレス</th><th>用途</th></tr><tr><td>PC</td><td>NIC</td><td>192.168.1.10/24</td><td>GW 192.168.1.1</td></tr><tr><td>NAT Router</td><td>G0/0</td><td>192.168.1.1/24</td><td>inside</td></tr><tr><td>NAT Router</td><td>G0/1</td><td>203.0.113.1/24</td><td>outside</td></tr><tr><td>Server</td><td>NIC</td><td>203.0.113.100/24</td><td>GW 203.0.113.1</td></tr></table></div><div class="router-config-grid two-col"><div class="router-config"><h3>NAT Router</h3><pre>enable
+configure terminal
+interface gigabitEthernet 0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+ ip nat inside
+exit
+interface gigabitEthernet 0/1
+ ip address 203.0.113.1 255.255.255.0
+ no shutdown
+ ip nat outside
+exit
+ip nat inside source static 192.168.1.10 203.0.113.10
+end</pre></div></div><p class="note">固定の1対1変換。 PCからServerへpingして確認。公開IPは説明用。</p><table class="verify-table"><tr><th>確認コマンド</th><th>主な確認内容</th><th>出力例（模擬）</th></tr><tr><td class="cli-command">show ip nat translations</td><td>変換テーブル</td><td><pre class="cli-output"><span class="cli-prompt">Router#</span><span class="cli-command">show ip nat translations</span>
+<span class="cli-result">Pro  Inside global       Inside local        Outside local       Outside global
+---  203.0.113.10        192.168.1.10        ---                 ---</span></pre></td></tr><tr><td class="cli-command">show ip nat statistics</td><td>適用IFと変換数</td><td><pre class="cli-output"><span class="cli-prompt">Router#</span><span class="cli-command">show ip nat statistics</span>
+<span class="cli-result">Outside interfaces:
+  GigabitEthernet0/1
+Inside interfaces:
+  GigabitEthernet0/0</span></pre></td></tr></table></div><div class="card"><h3>Dynamic NAT</h3><div class="topology-layout"><div class="diagram"><svg viewBox="0 0 900 220" role="img" aria-label="構成図"><line x1="110.0" x2="450.0" y1="110" y2="110" stroke="#334155" stroke-width="4"/><text x="280.0" y="49" text-anchor="middle" font-size="18" fill="#334155">192.168.1.0/24</text><line x1="450.0" x2="790.0" y1="110" y2="110" stroke="#334155" stroke-width="4"/><text x="620.0" y="49" text-anchor="middle" font-size="18" fill="#334155">203.0.113.0/24</text><rect x="10.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="110.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">PC</text><text x="110.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">192.168.1.10</text><rect x="350.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="450.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">NAT Router</text><text x="450.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">inside / outside</text><rect x="690.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="790.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">Server</text><text x="790.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">203.0.113.100</text></svg></div><table class="iptable"><tr><th>機器</th><th>IF</th><th>IPアドレス</th><th>用途</th></tr><tr><td>PC</td><td>NIC</td><td>192.168.1.10/24</td><td>GW 192.168.1.1</td></tr><tr><td>NAT Router</td><td>G0/0</td><td>192.168.1.1/24</td><td>inside</td></tr><tr><td>NAT Router</td><td>G0/1</td><td>203.0.113.1/24</td><td>outside</td></tr><tr><td>Server</td><td>NIC</td><td>203.0.113.100/24</td><td>GW 203.0.113.1</td></tr></table></div><div class="router-config-grid two-col"><div class="router-config"><h3>NAT Router</h3><pre>enable
+configure terminal
+interface gigabitEthernet 0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+ ip nat inside
+exit
+interface gigabitEthernet 0/1
+ ip address 203.0.113.1 255.255.255.0
+ no shutdown
+ ip nat outside
+exit
+access-list 1 permit 192.168.1.0 0.0.0.255
+ip nat pool PUBLIC 203.0.113.20 203.0.113.29 netmask 255.255.255.0
+ip nat inside source list 1 pool PUBLIC
+end</pre></div></div><p class="note">プールから動的に割り当てる。 PCからServerへpingして確認。公開IPは説明用。</p><table class="verify-table"><tr><th>確認コマンド</th><th>主な確認内容</th><th>出力例（模擬）</th></tr><tr><td class="cli-command">show ip nat translations</td><td>変換テーブル</td><td><pre class="cli-output"><span class="cli-prompt">Router#</span><span class="cli-command">show ip nat translations</span>
+<span class="cli-result">Pro  Inside global       Inside local        Outside local       Outside global
+icmp 203.0.113.20:7      192.168.1.10:7      203.0.113.100:7     203.0.113.100:7</span></pre></td></tr><tr><td class="cli-command">show ip nat statistics</td><td>適用IFと変換数</td><td><pre class="cli-output"><span class="cli-prompt">Router#</span><span class="cli-command">show ip nat statistics</span>
+<span class="cli-result">Outside interfaces:
+  GigabitEthernet0/1
+Inside interfaces:
+  GigabitEthernet0/0</span></pre></td></tr></table></div><div class="card"><h3>PAT</h3><div class="topology-layout"><div class="diagram"><svg viewBox="0 0 900 220" role="img" aria-label="構成図"><line x1="110.0" x2="450.0" y1="110" y2="110" stroke="#334155" stroke-width="4"/><text x="280.0" y="49" text-anchor="middle" font-size="18" fill="#334155">192.168.1.0/24</text><line x1="450.0" x2="790.0" y1="110" y2="110" stroke="#334155" stroke-width="4"/><text x="620.0" y="49" text-anchor="middle" font-size="18" fill="#334155">203.0.113.0/24</text><rect x="10.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="110.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">PC</text><text x="110.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">192.168.1.10</text><rect x="350.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="450.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">NAT Router</text><text x="450.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">inside / outside</text><rect x="690.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="790.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">Server</text><text x="790.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">203.0.113.100</text></svg></div><table class="iptable"><tr><th>機器</th><th>IF</th><th>IPアドレス</th><th>用途</th></tr><tr><td>PC</td><td>NIC</td><td>192.168.1.10/24</td><td>GW 192.168.1.1</td></tr><tr><td>NAT Router</td><td>G0/0</td><td>192.168.1.1/24</td><td>inside</td></tr><tr><td>NAT Router</td><td>G0/1</td><td>203.0.113.1/24</td><td>outside</td></tr><tr><td>Server</td><td>NIC</td><td>203.0.113.100/24</td><td>GW 203.0.113.1</td></tr></table></div><div class="router-config-grid two-col"><div class="router-config"><h3>NAT Router</h3><pre>enable
+configure terminal
+interface gigabitEthernet 0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+ ip nat inside
+exit
+interface gigabitEthernet 0/1
+ ip address 203.0.113.1 255.255.255.0
+ no shutdown
+ ip nat outside
+exit
+access-list 1 permit 192.168.1.0 0.0.0.255
+ip nat inside source list 1 interface gigabitEthernet 0/1 overload
+end</pre></div></div><p class="note">外側IFのIPをポート番号等で共有する。 PCからServerへpingして確認。公開IPは説明用。</p><table class="verify-table"><tr><th>確認コマンド</th><th>主な確認内容</th><th>出力例（模擬）</th></tr><tr><td class="cli-command">show ip nat translations</td><td>変換テーブル</td><td><pre class="cli-output"><span class="cli-prompt">Router#</span><span class="cli-command">show ip nat translations</span>
+<span class="cli-result">Pro  Inside global       Inside local        Outside local       Outside global
+icmp 203.0.113.1:7       192.168.1.10:7      203.0.113.100:7     203.0.113.100:7</span></pre></td></tr><tr><td class="cli-command">show ip nat statistics</td><td>適用IFと変換数</td><td><pre class="cli-output"><span class="cli-prompt">Router#</span><span class="cli-command">show ip nat statistics</span>
+<span class="cli-result">Outside interfaces:
+  GigabitEthernet0/1
+Inside interfaces:
+  GigabitEthernet0/0</span></pre></td></tr></table></div></div><div class="page-panel" id="dhcpPage"><h2>DHCP構成例</h2><p class="desc">各例は独立した構成です。CLI出力は模擬値です。機種・IOSによって対応コマンドが異なります。</p><div class="card"><h3>DHCP Server</h3><div class="topology-layout"><div class="diagram"><svg viewBox="0 0 900 220" role="img" aria-label="構成図"><line x1="110.0" x2="790.0" y1="110" y2="110" stroke="#334155" stroke-width="4"/><text x="450.0" y="49" text-anchor="middle" font-size="18" fill="#334155">192.168.1.0/24</text><rect x="10.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="110.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">PC</text><text x="110.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">DHCP自動取得</text><rect x="690.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="790.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">Router</text><text x="790.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">DHCP Server</text></svg></div><table class="iptable"><tr><th>機器</th><th>IF</th><th>IPアドレス</th><th>用途</th></tr><tr><td>PC</td><td>NIC</td><td>DHCP</td><td>自動取得</td></tr><tr><td>Router</td><td>G0/0</td><td>192.168.1.1/24</td><td>GW</td></tr></table></div><div class="router-config-grid two-col"><div class="router-config"><h3>Router</h3><pre>enable
+configure terminal
+interface gigabitEthernet 0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+exit
+ip dhcp excluded-address 192.168.1.1 192.168.1.20
+ip dhcp pool LAN-A
+ network 192.168.1.0 255.255.255.0
+ default-router 192.168.1.1
+ dns-server 192.168.1.53
+end</pre></div></div><p class="note">PCをDHCPに設定。DNSアドレスは例示（DNSサービスは別途必要）。</p><table class="verify-table"><tr><th>確認コマンド</th><th>主な確認内容</th><th>出力例（模擬）</th></tr><tr><td class="cli-command">show ip dhcp binding</td><td>払い出しIP</td><td><pre class="cli-output"><span class="cli-prompt">Router#</span><span class="cli-command">show ip dhcp binding</span>
+<span class="cli-result">IP address      Client-ID/              Lease expiration        Type
+                Hardware address
+192.168.1.21    0100.1122.3344.55       Dec 08 2026 12:00 AM    Automatic</span></pre></td></tr></table></div><div class="card"><h3>DHCP Relay</h3><div class="topology-layout"><div class="diagram"><svg viewBox="0 0 900 220" role="img" aria-label="構成図"><line x1="110.0" x2="450.0" y1="110" y2="110" stroke="#334155" stroke-width="4"/><text x="280.0" y="49" text-anchor="middle" font-size="18" fill="#334155">192.168.1.0/24</text><line x1="450.0" x2="790.0" y1="110" y2="110" stroke="#334155" stroke-width="4"/><text x="620.0" y="49" text-anchor="middle" font-size="18" fill="#334155">10.0.12.0/30</text><rect x="10.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="110.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">PC</text><text x="110.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">DHCP自動取得</text><rect x="350.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="450.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">Router A</text><text x="450.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">Relay</text><rect x="690.0" y="65" width="200" height="90" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="790.0" y="100" text-anchor="middle" font-size="23" fill="#1e3a8a">Router B</text><text x="790.0" y="130" text-anchor="middle" font-size="16" fill="#1e3a8a">DHCP Server</text></svg></div><table class="iptable"><tr><th>機器</th><th>IF</th><th>IPアドレス</th><th>用途</th></tr><tr><td>PC</td><td>NIC</td><td>DHCP</td><td>自動取得</td></tr><tr><td>A</td><td>G0/0</td><td>192.168.1.1/24</td><td>LAN</td></tr><tr><td>A</td><td>G0/1</td><td>10.0.12.1/30</td><td>B</td></tr><tr><td>B</td><td>G0/0</td><td>10.0.12.2/30</td><td>A</td></tr></table></div><div class="router-config-grid two-col"><div class="router-config"><h3>Router A</h3><pre>enable
+configure terminal
+interface gigabitEthernet 0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+ ip helper-address 10.0.12.2
+exit
+interface gigabitEthernet 0/1
+ ip address 10.0.12.1 255.255.255.252
+ no shutdown
+exit
+
+end</pre></div><div class="router-config"><h3>Router B</h3><pre>enable
+configure terminal
+interface gigabitEthernet 0/0
+ ip address 10.0.12.2 255.255.255.252
+ no shutdown
+exit
+ip route 192.168.1.0 255.255.255.0 10.0.12.1
+ip dhcp excluded-address 192.168.1.1 192.168.1.20
+ip dhcp pool LAN-A
+ network 192.168.1.0 255.255.255.0
+ default-router 192.168.1.1
+ dns-server 192.168.1.53
+end</pre></div></div><p class="note">helper-addressはクライアント側IFに設定。Bに戻り経路を設定する。</p><table class="verify-table"><tr><th>確認コマンド</th><th>主な確認内容</th><th>出力例（模擬）</th></tr><tr><td class="cli-command">show ip dhcp binding</td><td>払い出しIP</td><td><pre class="cli-output"><span class="cli-prompt">RouterB#</span><span class="cli-command">show ip dhcp binding</span>
+<span class="cli-result">IP address      Client-ID/              Lease expiration        Type
+                Hardware address
+192.168.1.21    0100.1122.3344.55       Dec 08 2026 12:00 AM    Automatic</span></pre></td></tr><tr><td class="cli-command">show ip interface gigabitEthernet 0/0</td><td>Relay先</td><td><pre class="cli-output"><span class="cli-prompt">RouterA#</span><span class="cli-command">show ip interface gigabitEthernet 0/0</span>
+<span class="cli-result">GigabitEthernet0/0 is up, line protocol is up
+  Internet address is 192.168.1.1/24
+  Helper address is 10.0.12.2</span></pre></td></tr></table></div></div><div class="page-panel" id="calcPage"><h2>ネットワーク計算機</h2><p class="desc">各例は独立した構成です。CLI出力は模擬値です。機種・IOSによって対応コマンドが異なります。</p><div class="card"><h3>IPv4 サブネット計算</h3><label>IPアドレス <input id="calcIP" value="192.168.1.130" style="padding:8px"></label> <label>プレフィックス / <input id="calcPrefix" type="number" min="0" max="32" value="26" style="width:70px;padding:8px"></label> <button onclick="calcTiger()">計算</button><p id="calcError" role="alert"></p><table class="iptable" id="calcResults"></table><p class="note">/31はRFC 3021のポイントツーポイント用途、/32は単一ホスト経路として扱います。</p></div><script>function calcTiger(){const ip=document.getElementById('calcIP').value.trim(),p=document.getElementById('calcPrefix').value,parts=ip.split('.'),err=document.getElementById('calcError'),out=document.getElementById('calcResults');out.innerHTML='';if(parts.length!==4||parts.some(x=>!/^\d{1,3}$/.test(x)||Number(x)>255)||!/^\d+$/.test(p)||Number(p)>32){err.textContent='正しいIPv4アドレスと0〜32のプレフィックスを入力してください。';return;}err.textContent='';const n=Number(p),v=parts.reduce((a,b)=>a*256+Number(b),0),size=2**(32-n),net=Math.floor(v/size)*size,end=net+size-1,fmt=x=>[24,16,8,0].map(k=>(x>>>k)&255).join('.'),rows=[['ネットワーク',fmt(net)+'/'+n],['サブネットマスク',fmt(4294967296-size)],['ワイルドカード',fmt(size-1)],['ブロードキャスト',n>=31?'なし（特殊用途）':fmt(end)],['最初のホスト',fmt(net+(n<31?1:0))],['最後のホスト',fmt(end-(n<31?1:0))],['総アドレス数',size],['利用可能ホスト数',n<31?size-2:size]];for(const [k,v] of rows){const r=out.insertRow();r.insertCell().textContent=k;r.insertCell().textContent=v;}}document.getElementById('calcIP').addEventListener('input',calcTiger);document.getElementById('calcPrefix').addEventListener('input',calcTiger);calcTiger();</script></div><div class="page-panel" id="ospfPage">
 <h2>OSPF構成例</h2><p class="desc">CLI出力は説明用のダミー値を用いた模擬例です。実際の表示はIOS・機種・構成によって異なります。</p>
 <p class="desc">Cisco Packet Tracer向け。ルーター間はEthernet直結を想定。インターフェース名は使用機種に合わせて読み替える。</p>
 <div class="card">
