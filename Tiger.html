@@ -28,11 +28,22 @@ code{color:var(--green)}.tag{display:inline-block;background:#334155;padding:2px
 .page-panel{display:none}
 .page-panel.active{display:block}
 #ospfPage{scroll-margin-top:16px}
-.diagram{background:#f8fafc;border-radius:10px;padding:12px;overflow-x:auto;margin:12px 0}
-.diagram svg{display:block;width:100%;height:auto;min-width:540px}
-.iptable{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
-.iptable th,.iptable td{padding:9px;border:1px solid #475569;text-align:left}
+.diagram{background:#f8fafc;border-radius:10px;padding:6px;overflow:hidden;margin:12px 1.5% 12px 0;width:48%;float:left}
+.diagram svg{display:block;width:100%;height:auto;min-width:0;max-height:190px}
+.iptable{width:50%;border-collapse:collapse;margin:12px 0;font-size:13px;display:inline-table;vertical-align:top}
+.iptable th,.iptable td{padding:6px;border:1px solid #475569;text-align:left}
 .iptable th{background:#334155}.iptable td{background:#111c2d}
+.iptable+h3{clear:both}
+@media(max-width:760px){.diagram{float:none;width:100%;margin:12px 0}.diagram svg{max-height:none}.iptable{width:100%;font-size:14px;display:table}.iptable th,.iptable td{padding:8px}}
+
+/* コマンドと意味を横並びで表示 */
+.cmd-list{background:var(--panel2);border-radius:7px;padding:8px 12px;margin:12px 0;overflow-x:auto}
+.cmd-row{display:grid;grid-template-columns:minmax(360px, 1.05fr) minmax(260px, 1fr);gap:14px;align-items:baseline;border-bottom:1px solid #263449;padding:5px 2px;min-width:680px}
+.cmd-row:last-child{border-bottom:0}
+.cmd-code{color:var(--green);font:14px/1.55 Consolas,Monaco,monospace;white-space:pre}
+.cmd-meaning{color:var(--muted);font-size:13px;line-height:1.5}
+@media(max-width:760px){.cmd-row{grid-template-columns:minmax(290px, .95fr) minmax(230px, 1fr);min-width:560px}.cmd-list{overflow-x:auto}}
+
 </style>
 </head>
 <body>
@@ -56,426 +67,94 @@ code{color:var(--green)}.tag{display:inline-block;background:#334155;padding:2px
 
 <div id="templatePage" class="page-panel active"><section id="switching">
 <h2>① ネットワーク構築の基本の型</h2>
-<div class="card"><h3>1. VLAN作成</h3><p class="desc">スイッチにVLANを作成する。</p><pre>enable
-configure terminal
-vlan 10
- name SALES
-vlan 20
- name ENGINEERING
-end</pre></div>
-<div class="card"><h3>2. Access Port</h3><p class="desc">端末を接続するポートを特定VLANに所属させる。</p><pre>configure terminal
-interface fastEthernet 0/1
- switchport mode access
- switchport access vlan 10
- no shutdown
-end</pre></div>
-<div class="card"><h3>3. Trunk</h3><p class="desc">スイッチ間などで複数VLANを通す。</p><pre>configure terminal
-interface gigabitEthernet 0/1
- switchport mode trunk
- switchport trunk allowed vlan 10,20
-! 必要な場合のみNative VLANを指定
- switchport trunk native vlan 99
- no shutdown
-end</pre><p class="note">機種によっては trunk encapsulation dot1q が必要／非対応の場合がある。Packet Tracerの2960では通常不要。</p></div>
-<div class="card"><h3>4. Inter-VLAN Routing（Router-on-a-Stick）</h3><p class="desc">ルーターの物理IFにVLANごとのサブインターフェースを作成。</p><pre>configure terminal
-interface gigabitEthernet 0/0
- no shutdown
-interface gigabitEthernet 0/0.10
- encapsulation dot1Q 10
- ip address 192.168.10.1 255.255.255.0
-interface gigabitEthernet 0/0.20
- encapsulation dot1Q 20
- ip address 192.168.20.1 255.255.255.0
-end</pre><p class="note">接続先スイッチポートはTrunkにする。サブインターフェース番号とVLAN IDは同じでなくてもよいが、encapsulation dot1QのIDがVLANと一致する必要がある。</p></div>
-<div class="card"><h3>5. L3スイッチのSVI</h3><p class="desc">L3スイッチでVLAN間ルーティングを行う。</p><pre>configure terminal
-ip routing
-vlan 10
-vlan 20
-interface vlan 10
- ip address 192.168.10.1 255.255.255.0
- no shutdown
-interface vlan 20
- ip address 192.168.20.1 255.255.255.0
- no shutdown
-end</pre><p class="note">SVIがup/upになるには、通常そのVLANが存在し、該当VLANに有効なポートが必要。</p></div>
-<div class="card"><h3>6. EtherChannel（LACP）</h3><p class="desc">複数の物理リンクを論理リンクに束ねる。両端で設定を一致させる。</p><pre>configure terminal
-interface range fastEthernet 0/1 - 2
- switchport mode trunk
- channel-group 1 mode active
- no shutdown
-interface port-channel 1
- switchport mode trunk
-end</pre><p class="note">両端の速度・Duplex・Trunk/Access・許可VLANなどの条件を揃える。</p></div>
-<div class="card"><h3>7. STP 基本設定</h3><p class="desc">VLAN単位でRoot Bridgeを指定する（PVST系）。</p><pre>configure terminal
-spanning-tree vlan 10 root primary
-! 予備スイッチ側
-spanning-tree vlan 10 root secondary
-end</pre></div>
-<div class="card"><h3>8. PortFast / BPDU Guard</h3><p class="desc">端末接続用アクセスポート向け。スイッチ間リンクには安易に設定しない。</p><pre>configure terminal
-interface fastEthernet 0/10
- switchport mode access
- spanning-tree portfast
- spanning-tree bpduguard enable
-end</pre></div>
-<div class="card"><h3>9. Interface 基本設定</h3><pre>configure terminal
-interface gigabitEthernet 0/0
- description Uplink
- ip address 192.168.1.1 255.255.255.0
- no shutdown
-end</pre><p class="note">L2スイッチの物理ポートには通常IPアドレスを設定しない。管理IPはSVIに設定する。</p></div>
-<div class="card"><h3>10. Loopback</h3><pre>configure terminal
-interface loopback 0
- ip address 1.1.1.1 255.255.255.255
-end</pre><p class="note">Router IDや管理・疎通確認用などに利用する。</p></div>
+<div class="card"><h3>1. VLAN作成</h3><p class="desc">スイッチにVLANを作成する。</p><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">enable</code><span class="cmd-meaning">ユーザーEXECから特権EXECモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">vlan 10</code><span class="cmd-meaning">指定したVLANを作成し、そのVLANの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> name SALES</code><span class="cmd-meaning">VLANに表示名を設定する。</span></div><div class="cmd-row"><code class="cmd-code">vlan 20</code><span class="cmd-meaning">指定したVLANを作成し、そのVLANの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> name ENGINEERING</code><span class="cmd-meaning">VLANに表示名を設定する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div></div>
+<div class="card"><h3>2. Access Port</h3><p class="desc">端末を接続するポートを特定VLANに所属させる。</p><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">interface fastEthernet 0/1</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> switchport mode access</code><span class="cmd-meaning">ポートをAccessモードに固定する。</span></div><div class="cmd-row"><code class="cmd-code"> switchport access vlan 10</code><span class="cmd-meaning">Accessポートを指定VLANに所属させる。</span></div><div class="cmd-row"><code class="cmd-code"> no shutdown</code><span class="cmd-meaning">インターフェースを管理上有効（up）にする。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div></div>
+<div class="card"><h3>3. Trunk</h3><p class="desc">スイッチ間などで複数VLANを通す。</p><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/1</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> switchport mode trunk</code><span class="cmd-meaning">ポートをTrunkモードに固定する。</span></div><div class="cmd-row"><code class="cmd-code"> switchport trunk allowed vlan 10,20</code><span class="cmd-meaning">Trunkで通過を許可するVLANを指定する。</span></div><div class="cmd-row"><code class="cmd-code">! 必要な場合のみNative VLANを指定</code><span class="cmd-meaning">設定例の補足コメント。Cisco IOSでは実行コマンドではない。</span></div><div class="cmd-row"><code class="cmd-code"> switchport trunk native vlan 99</code><span class="cmd-meaning">TrunkのNative VLAN（タグなしフレームのVLAN）を指定する。</span></div><div class="cmd-row"><code class="cmd-code"> no shutdown</code><span class="cmd-meaning">インターフェースを管理上有効（up）にする。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">機種によっては trunk encapsulation dot1q が必要／非対応の場合がある。Packet Tracerの2960では通常不要。</p></div>
+<div class="card"><h3>4. Inter-VLAN Routing（Router-on-a-Stick）</h3><p class="desc">ルーターの物理IFにVLANごとのサブインターフェースを作成。</p><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/0</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> no shutdown</code><span class="cmd-meaning">インターフェースを管理上有効（up）にする。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/0.10</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> encapsulation dot1Q 10</code><span class="cmd-meaning">サブインターフェースでIEEE 802.1QタグのVLAN IDを指定する。</span></div><div class="cmd-row"><code class="cmd-code"> ip address 192.168.10.1 255.255.255.0</code><span class="cmd-meaning">インターフェースにIPv4アドレスとサブネットマスクを設定する。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/0.20</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> encapsulation dot1Q 20</code><span class="cmd-meaning">サブインターフェースでIEEE 802.1QタグのVLAN IDを指定する。</span></div><div class="cmd-row"><code class="cmd-code"> ip address 192.168.20.1 255.255.255.0</code><span class="cmd-meaning">インターフェースにIPv4アドレスとサブネットマスクを設定する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">接続先スイッチポートはTrunkにする。サブインターフェース番号とVLAN IDは同じでなくてもよいが、encapsulation dot1QのIDがVLANと一致する必要がある。</p></div>
+<div class="card"><h3>5. L3スイッチのSVI</h3><p class="desc">L3スイッチでVLAN間ルーティングを行う。</p><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">ip routing</code><span class="cmd-meaning">L3スイッチのIPv4ルーティング機能を有効にする。</span></div><div class="cmd-row"><code class="cmd-code">vlan 10</code><span class="cmd-meaning">指定したVLANを作成し、そのVLANの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code">vlan 20</code><span class="cmd-meaning">指定したVLANを作成し、そのVLANの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code">interface vlan 10</code><span class="cmd-meaning">指定VLANのSVI（仮想L3インターフェース）の設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip address 192.168.10.1 255.255.255.0</code><span class="cmd-meaning">インターフェースにIPv4アドレスとサブネットマスクを設定する。</span></div><div class="cmd-row"><code class="cmd-code"> no shutdown</code><span class="cmd-meaning">インターフェースを管理上有効（up）にする。</span></div><div class="cmd-row"><code class="cmd-code">interface vlan 20</code><span class="cmd-meaning">指定VLANのSVI（仮想L3インターフェース）の設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip address 192.168.20.1 255.255.255.0</code><span class="cmd-meaning">インターフェースにIPv4アドレスとサブネットマスクを設定する。</span></div><div class="cmd-row"><code class="cmd-code"> no shutdown</code><span class="cmd-meaning">インターフェースを管理上有効（up）にする。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">SVIがup/upになるには、通常そのVLANが存在し、該当VLANに有効なポートが必要。</p></div>
+<div class="card"><h3>6. EtherChannel（LACP）</h3><p class="desc">複数の物理リンクを論理リンクに束ねる。両端で設定を一致させる。</p><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">interface range fastEthernet 0/1 - 2</code><span class="cmd-meaning">指定した複数の物理インターフェースをまとめて設定対象にする。</span></div><div class="cmd-row"><code class="cmd-code"> switchport mode trunk</code><span class="cmd-meaning">ポートをTrunkモードに固定する。</span></div><div class="cmd-row"><code class="cmd-code"> channel-group 1 mode active</code><span class="cmd-meaning">LACPをActiveモードで開始し、EtherChannelグループ1へ参加させる。</span></div><div class="cmd-row"><code class="cmd-code"> no shutdown</code><span class="cmd-meaning">インターフェースを管理上有効（up）にする。</span></div><div class="cmd-row"><code class="cmd-code">interface port-channel 1</code><span class="cmd-meaning">指定したPort-channel論理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> switchport mode trunk</code><span class="cmd-meaning">ポートをTrunkモードに固定する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">両端の速度・Duplex・Trunk/Access・許可VLANなどの条件を揃える。</p></div>
+<div class="card"><h3>7. STP 基本設定</h3><p class="desc">VLAN単位でRoot Bridgeを指定する（PVST系）。</p><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">spanning-tree vlan 10 root primary</code><span class="cmd-meaning">VLAN 10のSTP Root Bridgeになるよう優先度を自動調整する。</span></div><div class="cmd-row"><code class="cmd-code">! 予備スイッチ側</code><span class="cmd-meaning">設定例の補足コメント。Cisco IOSでは実行コマンドではない。</span></div><div class="cmd-row"><code class="cmd-code">spanning-tree vlan 10 root secondary</code><span class="cmd-meaning">VLAN 10の予備Root Bridgeになるよう優先度を調整する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div></div>
+<div class="card"><h3>8. PortFast / BPDU Guard</h3><p class="desc">端末接続用アクセスポート向け。スイッチ間リンクには安易に設定しない。</p><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">interface fastEthernet 0/10</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> switchport mode access</code><span class="cmd-meaning">ポートをAccessモードに固定する。</span></div><div class="cmd-row"><code class="cmd-code"> spanning-tree portfast</code><span class="cmd-meaning">端末接続ポートでSTPの待ち時間を省略して転送状態へ移行しやすくする。</span></div><div class="cmd-row"><code class="cmd-code"> spanning-tree bpduguard enable</code><span class="cmd-meaning">BPDU受信時にPortFastポートをerr-disableにして不正なスイッチ接続を防ぐ。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div></div>
+<div class="card"><h3>9. Interface 基本設定</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/0</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> description Uplink</code><span class="cmd-meaning">インターフェースの用途・接続先などの説明を設定する。</span></div><div class="cmd-row"><code class="cmd-code"> ip address 192.168.1.1 255.255.255.0</code><span class="cmd-meaning">インターフェースにIPv4アドレスとサブネットマスクを設定する。</span></div><div class="cmd-row"><code class="cmd-code"> no shutdown</code><span class="cmd-meaning">インターフェースを管理上有効（up）にする。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">L2スイッチの物理ポートには通常IPアドレスを設定しない。管理IPはSVIに設定する。</p></div>
+<div class="card"><h3>10. Loopback</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">interface loopback 0</code><span class="cmd-meaning">Loopback論理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip address 1.1.1.1 255.255.255.255</code><span class="cmd-meaning">インターフェースにIPv4アドレスとサブネットマスクを設定する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">Router IDや管理・疎通確認用などに利用する。</p></div>
 </section>
 
 <section id="routing">
 <h2>② ルーティングの基本の型</h2>
-<div class="card"><h3>11. Static Route</h3><pre>configure terminal
-ip route 192.168.2.0 255.255.255.0 10.0.0.2
-end</pre><p class="note">宛先ネットワーク、サブネットマスク、Next-Hopの順。</p></div>
-<div class="card"><h3>12. Default Route</h3><pre>configure terminal
-ip route 0.0.0.0 0.0.0.0 10.0.0.1
-end</pre></div>
-<div class="card"><h3>13. Floating Static Route</h3><pre>configure terminal
-! 主経路（例：AD 1）
-ip route 192.168.2.0 255.255.255.0 10.0.0.2
-! バックアップ経路（ADを大きくする）
-ip route 192.168.2.0 255.255.255.0 10.0.1.2 10
-end</pre></div>
-<div class="card"><h3>14. RIP v2</h3><pre>configure terminal
-router rip
- version 2
- no auto-summary
- network 192.168.1.0
- network 10.0.0.0
-end</pre><p class="note">RIPのnetworkはクラスフルなメジャーネットワーク指定。実際の広告範囲はインターフェースのIPに依存する。</p></div>
-<div class="card"><h3>15. OSPF（単一Area）</h3><pre>configure terminal
-router ospf 1
- router-id 1.1.1.1
- network 192.168.1.0 0.0.0.255 area 0
- network 10.0.0.0 0.0.0.3 area 0
-end</pre><p class="note">OSPF process IDはルーター内でローカルな識別子。network文はIPとWildcardで対象IFを指定する。</p></div>
-<div class="card"><h3>16. OSPF（複数Area）</h3><pre>configure terminal
-router ospf 1
- router-id 2.2.2.2
- network 192.168.1.0 0.0.0.255 area 0
- network 192.168.2.0 0.0.0.255 area 1
-end</pre><p class="note">複数Areaを接続するにはArea 0（バックボーン）との論理的な接続が必要。境界ルーターの設計に注意。</p></div>
-<div class="card"><h3>17. OSPF Interface単位設定</h3><pre>configure terminal
-interface gigabitEthernet 0/0
- ip ospf 1 area 0
-end</pre></div>
-<div class="card"><h3>18. OSPF Passive Interface / Default Route広告</h3><pre>configure terminal
-router ospf 1
- passive-interface gigabitEthernet 0/1
-! デフォルトルートをOSPFへ広告（通常は自ルーターにデフォルトルートが必要）
- default-information originate
-end</pre></div>
-<div class="card"><h3>19. OSPF MD5認証（対応機種・IOSのみ）</h3><pre>configure terminal
-interface gigabitEthernet 0/0
- ip ospf message-digest-key 1 md5 SECRET
- ip ospf authentication message-digest
-end</pre><p class="note">隣接する両端で認証方式・Key ID・パスワードを一致させる。</p></div>
-<div class="card"><h3>20. EIGRP</h3><pre>configure terminal
-router eigrp 100
- no auto-summary
- network 192.168.1.0 0.0.0.255
- network 10.0.0.0 0.0.0.3
-end</pre><p class="note">AS番号は隣接ルーター間で一致させる。</p></div>
-<div class="card"><h3>21. eBGP 基本設定</h3><pre>configure terminal
-router bgp 65001
- neighbor 10.0.0.2 remote-as 65002
- network 192.168.1.0 mask 255.255.255.0
-end</pre><p class="note">networkで広告するプレフィックスは、原則として同一プレフィックス・マスクの経路がローカルRIBに存在する必要がある。</p></div>
-<div class="card"><h3>22. iBGP / Next-Hop-Self</h3><pre>configure terminal
-router bgp 65001
- neighbor 10.0.0.2 remote-as 65001
- neighbor 10.0.0.2 next-hop-self
-end</pre><p class="note">iBGPでは同一ASを指定。next-hop-selfは必要な構成で設定する。</p></div>
-<div class="card"><h3>23. BGP Update-Source（Loopback利用時）</h3><pre>configure terminal
-router bgp 65001
- neighbor 2.2.2.2 remote-as 65001
- neighbor 2.2.2.2 update-source loopback 0
-end</pre><p class="note">対向側もLoopback宛の到達性と適切なneighbor設定が必要。必要に応じて ebgp-multihop を使用。</p></div>
-<div class="card"><h3>24. BGP Route-map / Prefix-list の基本形</h3><pre>configure terminal
-ip prefix-list PL permit 192.168.10.0/24
-route-map RM permit 10
- match ip address prefix-list PL
-router bgp 65001
- neighbor 10.0.0.2 route-map RM out
-end</pre><p class="note">適用方向（in/out）と暗黙のdenyに注意。意図しない経路を落とさないよう確認する。</p></div>
-<div class="card"><h3>25. Redistribution（再配送）基本形</h3><pre>configure terminal
-router ospf 1
- redistribute static subnets
-end</pre><p class="note">再配送元・先のプロトコルに応じて構文が異なる。EIGRP等ではmetric指定が必要な場合がある。ループ防止と経路制御を考慮する。</p></div>
-<div class="card"><h3>26. Administrative Distance変更</h3><pre>configure terminal
-! 例：静的経路のADを10に設定
-ip route 192.168.2.0 255.255.255.0 10.0.0.2 10
-end</pre><p class="note">ADは経路の信頼度を比較する値。小さい値が優先される。プロトコル全体のAD変更構文は機種・プロトコルで異なる。</p></div>
+<div class="card"><h3>11. Static Route</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">ip route 192.168.2.0 255.255.255.0 10.0.0.2</code><span class="cmd-meaning">IPv4静的経路を登録する。宛先ネットワーク、マスク、Next-Hop（末尾の数値は任意のAD）の順。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">宛先ネットワーク、サブネットマスク、Next-Hopの順。</p></div>
+<div class="card"><h3>12. Default Route</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">ip route 0.0.0.0 0.0.0.0 10.0.0.1</code><span class="cmd-meaning">IPv4静的経路を登録する。宛先ネットワーク、マスク、Next-Hop（末尾の数値は任意のAD）の順。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div></div>
+<div class="card"><h3>13. Floating Static Route</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">! 主経路（例：AD 1）</code><span class="cmd-meaning">設定例の補足コメント。Cisco IOSでは実行コマンドではない。</span></div><div class="cmd-row"><code class="cmd-code">ip route 192.168.2.0 255.255.255.0 10.0.0.2</code><span class="cmd-meaning">IPv4静的経路を登録する。宛先ネットワーク、マスク、Next-Hop（末尾の数値は任意のAD）の順。</span></div><div class="cmd-row"><code class="cmd-code">! バックアップ経路（ADを大きくする）</code><span class="cmd-meaning">設定例の補足コメント。Cisco IOSでは実行コマンドではない。</span></div><div class="cmd-row"><code class="cmd-code">ip route 192.168.2.0 255.255.255.0 10.0.1.2 10</code><span class="cmd-meaning">IPv4静的経路を登録する。宛先ネットワーク、マスク、Next-Hop（末尾の数値は任意のAD）の順。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div></div>
+<div class="card"><h3>14. RIP v2</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">router rip</code><span class="cmd-meaning">RIPルーティング設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> version 2</code><span class="cmd-meaning">RIPをバージョン2で動作させる。</span></div><div class="cmd-row"><code class="cmd-code"> no auto-summary</code><span class="cmd-meaning">RIP/EIGRPの自動経路集約を無効にする。</span></div><div class="cmd-row"><code class="cmd-code"> network 192.168.1.0</code><span class="cmd-meaning">指定ネットワークに一致するインターフェースでルーティングプロトコルを有効化・広告対象にする。</span></div><div class="cmd-row"><code class="cmd-code"> network 10.0.0.0</code><span class="cmd-meaning">指定ネットワークに一致するインターフェースでルーティングプロトコルを有効化・広告対象にする。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">RIPのnetworkはクラスフルなメジャーネットワーク指定。実際の広告範囲はインターフェースのIPに依存する。</p></div>
+<div class="card"><h3>15. OSPF（単一Area）</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">router ospf 1</code><span class="cmd-meaning">指定したプロセスIDでOSPFルーティング設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> router-id 1.1.1.1</code><span class="cmd-meaning">OSPFルーターを識別するRouter IDを手動指定する。</span></div><div class="cmd-row"><code class="cmd-code"> network 192.168.1.0 0.0.0.255 area 0</code><span class="cmd-meaning">指定ネットワークに一致するインターフェースをOSPFの指定Areaへ参加させる（Wildcard Maskで照合）。</span></div><div class="cmd-row"><code class="cmd-code"> network 10.0.0.0 0.0.0.3 area 0</code><span class="cmd-meaning">指定ネットワークに一致するインターフェースをOSPFの指定Areaへ参加させる（Wildcard Maskで照合）。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">OSPF process IDはルーター内でローカルな識別子。network文はIPとWildcardで対象IFを指定する。</p></div>
+<div class="card"><h3>16. OSPF（複数Area）</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">router ospf 1</code><span class="cmd-meaning">指定したプロセスIDでOSPFルーティング設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> router-id 2.2.2.2</code><span class="cmd-meaning">OSPFルーターを識別するRouter IDを手動指定する。</span></div><div class="cmd-row"><code class="cmd-code"> network 192.168.1.0 0.0.0.255 area 0</code><span class="cmd-meaning">指定ネットワークに一致するインターフェースをOSPFの指定Areaへ参加させる（Wildcard Maskで照合）。</span></div><div class="cmd-row"><code class="cmd-code"> network 192.168.2.0 0.0.0.255 area 1</code><span class="cmd-meaning">指定ネットワークに一致するインターフェースをOSPFの指定Areaへ参加させる（Wildcard Maskで照合）。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">複数Areaを接続するにはArea 0（バックボーン）との論理的な接続が必要。境界ルーターの設計に注意。</p></div>
+<div class="card"><h3>17. OSPF Interface単位設定</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/0</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip ospf 1 area 0</code><span class="cmd-meaning">このインターフェースをOSPFプロセス1のArea 0に参加させる。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div></div>
+<div class="card"><h3>18. OSPF Passive Interface / Default Route広告</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">router ospf 1</code><span class="cmd-meaning">指定したプロセスIDでOSPFルーティング設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> passive-interface gigabitEthernet 0/1</code><span class="cmd-meaning">指定インターフェースでHello送信・隣接形成を止めつつ、そのネットワークの広告は維持する。</span></div><div class="cmd-row"><code class="cmd-code">! デフォルトルートをOSPFへ広告（通常は自ルーターにデフォルトルートが必要）</code><span class="cmd-meaning">設定例の補足コメント。Cisco IOSでは実行コマンドではない。</span></div><div class="cmd-row"><code class="cmd-code"> default-information originate</code><span class="cmd-meaning">ルーティングテーブルにあるデフォルトルートをOSPFへ通知する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div></div>
+<div class="card"><h3>19. OSPF MD5認証（対応機種・IOSのみ）</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/0</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip ospf message-digest-key 1 md5 SECRET</code><span class="cmd-meaning">OSPF MD5認証に使うKey IDと共有パスワードを設定する。</span></div><div class="cmd-row"><code class="cmd-code"> ip ospf authentication message-digest</code><span class="cmd-meaning">OSPFでMD5認証を使用する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">隣接する両端で認証方式・Key ID・パスワードを一致させる。</p></div>
+<div class="card"><h3>20. EIGRP</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">router eigrp 100</code><span class="cmd-meaning">指定したAS番号でEIGRPルーティング設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> no auto-summary</code><span class="cmd-meaning">RIP/EIGRPの自動経路集約を無効にする。</span></div><div class="cmd-row"><code class="cmd-code"> network 192.168.1.0 0.0.0.255</code><span class="cmd-meaning">指定ネットワークに一致するインターフェースでルーティングプロトコルを有効化・広告対象にする。</span></div><div class="cmd-row"><code class="cmd-code"> network 10.0.0.0 0.0.0.3</code><span class="cmd-meaning">指定ネットワークに一致するインターフェースでルーティングプロトコルを有効化・広告対象にする。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">AS番号は隣接ルーター間で一致させる。</p></div>
+<div class="card"><h3>21. eBGP 基本設定</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">router bgp 65001</code><span class="cmd-meaning">指定したローカルAS番号でBGP設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> neighbor 10.0.0.2 remote-as 65002</code><span class="cmd-meaning">BGPピアのIPアドレスと相手AS番号を定義する。</span></div><div class="cmd-row"><code class="cmd-code"> network 192.168.1.0 mask 255.255.255.0</code><span class="cmd-meaning">指定ネットワークに一致するインターフェースでルーティングプロトコルを有効化・広告対象にする。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">networkで広告するプレフィックスは、原則として同一プレフィックス・マスクの経路がローカルRIBに存在する必要がある。</p></div>
+<div class="card"><h3>22. iBGP / Next-Hop-Self</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">router bgp 65001</code><span class="cmd-meaning">指定したローカルAS番号でBGP設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> neighbor 10.0.0.2 remote-as 65001</code><span class="cmd-meaning">BGPピアのIPアドレスと相手AS番号を定義する。</span></div><div class="cmd-row"><code class="cmd-code"> neighbor 10.0.0.2 next-hop-self</code><span class="cmd-meaning">BGP経路のNext-Hopを自ルーター自身に書き換えて相手へ通知する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">iBGPでは同一ASを指定。next-hop-selfは必要な構成で設定する。</p></div>
+<div class="card"><h3>23. BGP Update-Source（Loopback利用時）</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">router bgp 65001</code><span class="cmd-meaning">指定したローカルAS番号でBGP設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> neighbor 2.2.2.2 remote-as 65001</code><span class="cmd-meaning">BGPピアのIPアドレスと相手AS番号を定義する。</span></div><div class="cmd-row"><code class="cmd-code"> neighbor 2.2.2.2 update-source loopback 0</code><span class="cmd-meaning">BGPセッションの送信元インターフェースを指定する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">対向側もLoopback宛の到達性と適切なneighbor設定が必要。必要に応じて ebgp-multihop を使用。</p></div>
+<div class="card"><h3>24. BGP Route-map / Prefix-list の基本形</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">ip prefix-list PL permit 192.168.10.0/24</code><span class="cmd-meaning">Prefix-listに許可・拒否するネットワークプレフィックスを登録する。</span></div><div class="cmd-row"><code class="cmd-code">route-map RM permit 10</code><span class="cmd-meaning">Route-mapを作成し、指定シーケンス番号の条件・動作設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> match ip address prefix-list PL</code><span class="cmd-meaning">指定Prefix-listに一致する経路をRoute-mapの条件にする。</span></div><div class="cmd-row"><code class="cmd-code">router bgp 65001</code><span class="cmd-meaning">指定したローカルAS番号でBGP設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> neighbor 10.0.0.2 route-map RM out</code><span class="cmd-meaning">指定したRoute-mapをBGPピアとの経路送受信に適用する（in/outに注意）。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">適用方向（in/out）と暗黙のdenyに注意。意図しない経路を落とさないよう確認する。</p></div>
+<div class="card"><h3>25. Redistribution（再配送）基本形</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">router ospf 1</code><span class="cmd-meaning">指定したプロセスIDでOSPFルーティング設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> redistribute static subnets</code><span class="cmd-meaning">静的経路をOSPFへ再配送し、サブネット経路も対象にする。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">再配送元・先のプロトコルに応じて構文が異なる。EIGRP等ではmetric指定が必要な場合がある。ループ防止と経路制御を考慮する。</p></div>
+<div class="card"><h3>26. Administrative Distance変更</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">! 例：静的経路のADを10に設定</code><span class="cmd-meaning">設定例の補足コメント。Cisco IOSでは実行コマンドではない。</span></div><div class="cmd-row"><code class="cmd-code">ip route 192.168.2.0 255.255.255.0 10.0.0.2 10</code><span class="cmd-meaning">IPv4静的経路を登録する。宛先ネットワーク、マスク、Next-Hop（末尾の数値は任意のAD）の順。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">ADは経路の信頼度を比較する値。小さい値が優先される。プロトコル全体のAD変更構文は機種・プロトコルで異なる。</p></div>
 </section>
 
 <section id="services">
 <h2>③ DHCP・NAT・IPサービスの基本の型</h2>
-<div class="card"><h3>27. DHCP Server</h3><pre>configure terminal
-ip dhcp excluded-address 192.168.10.1 192.168.10.20
-ip dhcp pool VLAN10
- network 192.168.10.0 255.255.255.0
- default-router 192.168.10.1
- dns-server 8.8.8.8
- domain-name example.local
-end</pre><p class="note">default-routerはクライアント側セグメントのデフォルトゲートウェイ。</p></div>
-<div class="card"><h3>28. DHCP Relay</h3><pre>configure terminal
-interface vlan 10
- ip helper-address 192.168.100.10
-end</pre><p class="note">DHCPサーバーと異なるサブネットにあるクライアント側L3インターフェースに設定する。</p></div>
-<div class="card"><h3>29. DNS（ルーター自身の名前解決）</h3><pre>configure terminal
-ip name-server 8.8.8.8
-ip domain-lookup
-end</pre><p class="note">これはルーター自身が名前解決する設定。DHCPクライアントへDNSを配布する場合はDHCP pool内の dns-server を使う。</p></div>
-<div class="card"><h3>30. Static NAT</h3><pre>configure terminal
-interface gigabitEthernet 0/0
- ip nat inside
-interface gigabitEthernet 0/1
- ip nat outside
-ip nat inside source static 192.168.1.10 203.0.113.10
-end</pre></div>
-<div class="card"><h3>31. Dynamic NAT</h3><pre>configure terminal
-access-list 1 permit 192.168.1.0 0.0.0.255
-ip nat pool PUBLIC 203.0.113.10 203.0.113.20 netmask 255.255.255.0
-ip nat inside source list 1 pool PUBLIC
-interface gigabitEthernet 0/0
- ip nat inside
-interface gigabitEthernet 0/1
- ip nat outside
-end</pre></div>
-<div class="card"><h3>32. PAT（NAT Overload）</h3><pre>configure terminal
-access-list 1 permit 192.168.1.0 0.0.0.255
-interface gigabitEthernet 0/0
- ip nat inside
-interface gigabitEthernet 0/1
- ip nat outside
-ip nat inside source list 1 interface gigabitEthernet 0/1 overload
-end</pre></div>
-<div class="card"><h3>33. NTP Client</h3><pre>configure terminal
-ntp server 192.168.1.100
-end</pre><p class="note">時刻同期先への到達性が必要。Packet Tracerではサーバー側のNTPサービス設定も確認。</p></div>
-<div class="card"><h3>34. Syslog送信</h3><pre>configure terminal
-logging host 192.168.1.100
-logging trap informational
-service timestamps log datetime msec
-end</pre></div>
-<div class="card"><h3>35. TFTPで設定保存</h3><pre>copy running-config tftp:
-! または
-copy startup-config tftp:</pre><p class="note">TFTPサーバーのIPアドレスと保存ファイル名を入力する。</p></div>
-<div class="card"><h3>36. IPv6 Interface Address</h3><pre>configure terminal
-ipv6 unicast-routing
-interface gigabitEthernet 0/0
- ipv6 address 2001:DB8:10::1/64
- no shutdown
-end</pre></div>
-<div class="card"><h3>37. IPv6 Static Route</h3><pre>configure terminal
-ipv6 route 2001:DB8:20::/64 2001:DB8:10::2
-! IPv6デフォルトルート
-ipv6 route ::/0 2001:DB8:10::2
-end</pre></div>
-<div class="card"><h3>38. SLAAC / Router Advertisement</h3><pre>configure terminal
-ipv6 unicast-routing
-interface gigabitEthernet 0/0
- ipv6 address 2001:DB8:10::1/64
- no shutdown
-end</pre><p class="note">ルーター広告（RA）を受けた端末がSLAACでアドレスを生成する基本形。端末側のIPv6自動設定も有効にする。</p></div>
-<div class="card"><h3>39. DHCPv6 Stateless 基本形</h3><pre>configure terminal
-ipv6 dhcp pool V6-INFO
- dns-server 2001:DB8::53
- domain-name example.local
-interface gigabitEthernet 0/0
- ipv6 address 2001:DB8:10::1/64
- ipv6 nd other-config-flag
- ipv6 dhcp server V6-INFO
-end</pre><p class="note">アドレスはSLAAC、DNS等の追加情報をDHCPv6で配布する構成。Packet Tracerの対応状況に注意。</p></div>
+<div class="card"><h3>27. DHCP Server</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">ip dhcp excluded-address 192.168.10.1 192.168.10.20</code><span class="cmd-meaning">DHCPの自動割り当て対象から指定IP範囲を除外する。</span></div><div class="cmd-row"><code class="cmd-code">ip dhcp pool VLAN10</code><span class="cmd-meaning">DHCPアドレスプールを作成し、その設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> network 192.168.10.0 255.255.255.0</code><span class="cmd-meaning">指定ネットワークに一致するインターフェースでルーティングプロトコルを有効化・広告対象にする。</span></div><div class="cmd-row"><code class="cmd-code"> default-router 192.168.10.1</code><span class="cmd-meaning">DHCPクライアントへデフォルトゲートウェイを通知する。</span></div><div class="cmd-row"><code class="cmd-code"> dns-server 8.8.8.8</code><span class="cmd-meaning">DHCPクライアントへDNSサーバーのIPアドレスを通知する。</span></div><div class="cmd-row"><code class="cmd-code"> domain-name example.local</code><span class="cmd-meaning">DHCPクライアントへドメイン名を通知する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">default-routerはクライアント側セグメントのデフォルトゲートウェイ。</p></div>
+<div class="card"><h3>28. DHCP Relay</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">interface vlan 10</code><span class="cmd-meaning">指定VLANのSVI（仮想L3インターフェース）の設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip helper-address 192.168.100.10</code><span class="cmd-meaning">DHCPなどのブロードキャスト要求を指定サーバーへ中継する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">DHCPサーバーと異なるサブネットにあるクライアント側L3インターフェースに設定する。</p></div>
+<div class="card"><h3>29. DNS（ルーター自身の名前解決）</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">ip name-server 8.8.8.8</code><span class="cmd-meaning">ルーター自身が名前解決に使用するDNSサーバーを指定する。</span></div><div class="cmd-row"><code class="cmd-code">ip domain-lookup</code><span class="cmd-meaning">CLI入力したホスト名などのDNS名前解決を有効にする。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">これはルーター自身が名前解決する設定。DHCPクライアントへDNSを配布する場合はDHCP pool内の dns-server を使う。</p></div>
+<div class="card"><h3>30. Static NAT</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/0</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip nat inside</code><span class="cmd-meaning">このインターフェースをNATの内側として指定する。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/1</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip nat outside</code><span class="cmd-meaning">このインターフェースをNATの外側として指定する。</span></div><div class="cmd-row"><code class="cmd-code">ip nat inside source static 192.168.1.10 203.0.113.10</code><span class="cmd-meaning">内部ローカルIPと外部グローバルIPを1対1で静的変換する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div></div>
+<div class="card"><h3>31. Dynamic NAT</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">access-list 1 permit 192.168.1.0 0.0.0.255</code><span class="cmd-meaning">番号付きACLに通信条件を追加する。permitは許可、denyは拒否。</span></div><div class="cmd-row"><code class="cmd-code">ip nat pool PUBLIC 203.0.113.10 203.0.113.20 netmask 255.255.255.0</code><span class="cmd-meaning">Dynamic NATで使用するグローバルIPアドレスプールを定義する。</span></div><div class="cmd-row"><code class="cmd-code">ip nat inside source list 1 pool PUBLIC</code><span class="cmd-meaning">ACLに一致する内部アドレスをNAT変換する。末尾のoverloadはPATを有効にする。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/0</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip nat inside</code><span class="cmd-meaning">このインターフェースをNATの内側として指定する。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/1</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip nat outside</code><span class="cmd-meaning">このインターフェースをNATの外側として指定する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div></div>
+<div class="card"><h3>32. PAT（NAT Overload）</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">access-list 1 permit 192.168.1.0 0.0.0.255</code><span class="cmd-meaning">番号付きACLに通信条件を追加する。permitは許可、denyは拒否。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/0</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip nat inside</code><span class="cmd-meaning">このインターフェースをNATの内側として指定する。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/1</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip nat outside</code><span class="cmd-meaning">このインターフェースをNATの外側として指定する。</span></div><div class="cmd-row"><code class="cmd-code">ip nat inside source list 1 interface gigabitEthernet 0/1 overload</code><span class="cmd-meaning">ACLに一致する内部アドレスをNAT変換する。末尾のoverloadはPATを有効にする。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div></div>
+<div class="card"><h3>33. NTP Client</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">ntp server 192.168.1.100</code><span class="cmd-meaning">指定したNTPサーバーを時刻同期先に設定する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">時刻同期先への到達性が必要。Packet Tracerではサーバー側のNTPサービス設定も確認。</p></div>
+<div class="card"><h3>34. Syslog送信</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">logging host 192.168.1.100</code><span class="cmd-meaning">Syslogメッセージの送信先サーバーを指定する。</span></div><div class="cmd-row"><code class="cmd-code">logging trap informational</code><span class="cmd-meaning">Informational（severity 6）以上の重要度レベルのログをSyslog送信対象にする。</span></div><div class="cmd-row"><code class="cmd-code">service timestamps log datetime msec</code><span class="cmd-meaning">ログに日時とミリ秒を付加する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div></div>
+<div class="card"><h3>35. TFTPで設定保存</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">copy running-config tftp:</code><span class="cmd-meaning">running-configをTFTPサーバーへコピーする。</span></div><div class="cmd-row"><code class="cmd-code">! または</code><span class="cmd-meaning">設定例の補足コメント。Cisco IOSでは実行コマンドではない。</span></div><div class="cmd-row"><code class="cmd-code">copy startup-config tftp:</code><span class="cmd-meaning">startup-configをTFTPサーバーへコピーする。</span></div></div><p class="note">TFTPサーバーのIPアドレスと保存ファイル名を入力する。</p></div>
+<div class="card"><h3>36. IPv6 Interface Address</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">ipv6 unicast-routing</code><span class="cmd-meaning">ルーターでIPv6ユニキャスト転送を有効にする。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/0</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ipv6 address 2001:DB8:10::1/64</code><span class="cmd-meaning">インターフェースにIPv6アドレスとプレフィックス長を設定する。</span></div><div class="cmd-row"><code class="cmd-code"> no shutdown</code><span class="cmd-meaning">インターフェースを管理上有効（up）にする。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div></div>
+<div class="card"><h3>37. IPv6 Static Route</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">ipv6 route 2001:DB8:20::/64 2001:DB8:10::2</code><span class="cmd-meaning">IPv6静的経路を登録する。宛先プレフィックスとNext-Hopを指定する。</span></div><div class="cmd-row"><code class="cmd-code">! IPv6デフォルトルート</code><span class="cmd-meaning">設定例の補足コメント。Cisco IOSでは実行コマンドではない。</span></div><div class="cmd-row"><code class="cmd-code">ipv6 route ::/0 2001:DB8:10::2</code><span class="cmd-meaning">IPv6静的経路を登録する。宛先プレフィックスとNext-Hopを指定する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div></div>
+<div class="card"><h3>38. SLAAC / Router Advertisement</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">ipv6 unicast-routing</code><span class="cmd-meaning">ルーターでIPv6ユニキャスト転送を有効にする。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/0</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ipv6 address 2001:DB8:10::1/64</code><span class="cmd-meaning">インターフェースにIPv6アドレスとプレフィックス長を設定する。</span></div><div class="cmd-row"><code class="cmd-code"> no shutdown</code><span class="cmd-meaning">インターフェースを管理上有効（up）にする。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">ルーター広告（RA）を受けた端末がSLAACでアドレスを生成する基本形。端末側のIPv6自動設定も有効にする。</p></div>
+<div class="card"><h3>39. DHCPv6 Stateless 基本形</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">ipv6 dhcp pool V6-INFO</code><span class="cmd-meaning">DHCPv6情報配布用プールを作成し、設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> dns-server 2001:DB8::53</code><span class="cmd-meaning">DHCPクライアントへDNSサーバーのIPアドレスを通知する。</span></div><div class="cmd-row"><code class="cmd-code"> domain-name example.local</code><span class="cmd-meaning">DHCPクライアントへドメイン名を通知する。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/0</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ipv6 address 2001:DB8:10::1/64</code><span class="cmd-meaning">インターフェースにIPv6アドレスとプレフィックス長を設定する。</span></div><div class="cmd-row"><code class="cmd-code"> ipv6 nd other-config-flag</code><span class="cmd-meaning">RAでOther Configurationフラグを通知し、DHCPv6による追加情報取得を促す。</span></div><div class="cmd-row"><code class="cmd-code"> ipv6 dhcp server V6-INFO</code><span class="cmd-meaning">指定したDHCPv6プールをインターフェースで使用する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">アドレスはSLAAC、DNS等の追加情報をDHCPv6で配布する構成。Packet Tracerの対応状況に注意。</p></div>
 </section>
 
 <section id="security">
 <h2>④ ACL・セキュリティの基本の型</h2>
-<div class="card"><h3>40. Standard ACL</h3><pre>configure terminal
-access-list 10 permit 192.168.10.0 0.0.0.255
-interface gigabitEthernet 0/0
- ip access-group 10 in
-end</pre><p class="note">送信元IPだけを条件にする。末尾に暗黙のdenyがある。</p></div>
-<div class="card"><h3>41. Extended ACL</h3><pre>configure terminal
-access-list 101 permit tcp 192.168.10.0 0.0.0.255 any eq 80
-access-list 101 permit tcp 192.168.10.0 0.0.0.255 any eq 443
-interface gigabitEthernet 0/0
- ip access-group 101 in
-end</pre><p class="note">送信元・宛先・プロトコル・ポート番号を指定できる。ACLの順序が重要。</p></div>
-<div class="card"><h3>42. Named ACL</h3><pre>configure terminal
-ip access-list extended WEB-ONLY
- permit tcp 192.168.10.0 0.0.0.255 any eq 80
- permit tcp 192.168.10.0 0.0.0.255 any eq 443
- deny ip any any
-interface gigabitEthernet 0/0
- ip access-group WEB-ONLY in
-end</pre></div>
-<div class="card"><h3>43. ACL解除・適用方向変更</h3><pre>configure terminal
-interface gigabitEthernet 0/0
- no ip access-group 101 in
- ip access-group 101 out
-end</pre><p class="note">誤った方向に適用されていないか確認する。既存ACLの削除・変更前に影響範囲を確認。</p></div>
-<div class="card"><h3>44. VTY接続制限</h3><pre>configure terminal
-access-list 10 permit 192.168.10.0 0.0.0.255
-line vty 0 4
- access-class 10 in
-end</pre></div>
-<div class="card"><h3>45. Port Security</h3><pre>configure terminal
-interface fastEthernet 0/5
- switchport mode access
- switchport port-security
- switchport port-security maximum 2
- switchport port-security mac-address sticky
- switchport port-security violation restrict
-end</pre><p class="note">Port Securityはアクセスポートで使用。機種・Packet Tracerモデルにより対応機能が異なる。</p></div>
-<div class="card"><h3>46. SSHサーバー設定</h3><pre>configure terminal
-hostname SW1
-ip domain-name example.local
-username admin secret StrongPassword
-crypto key generate rsa
-! 鍵長を聞かれたら対応値を入力（例：1024）
-ip ssh version 2
-line vty 0 4
- login local
- transport input ssh
-end</pre><p class="note">機器によってRSA鍵長・コマンド対応が異なる。Telnetを許可しない場合はtransport input ssh。</p></div>
-<div class="card"><h3>47. Console / Enable Password</h3><pre>configure terminal
-enable secret EnablePassword
-line console 0
- password ConsolePassword
- login
-end</pre><p class="note">enable secretは特権EXECモードへの認証。console passwordはコンソール接続時の認証。</p></div>
-<div class="card"><h3>48. DHCP Snooping（対応スイッチのみ）</h3><pre>configure terminal
-ip dhcp snooping
-ip dhcp snooping vlan 10
-interface gigabitEthernet 0/1
- ip dhcp snooping trust
-end</pre><p class="note">正規DHCPサーバー側へ向かうポートをtrustにする。誤設定するとDHCPが遮断される。</p></div>
-<div class="card"><h3>49. Dynamic ARP Inspection（対応スイッチのみ）</h3><pre>configure terminal
-ip arp inspection vlan 10
-interface gigabitEthernet 0/1
- ip arp inspection trust
-end</pre><p class="note">DHCP Snooping binding等を利用する構成が一般的。対応状況とtrustポートを確認。</p></div>
+<div class="card"><h3>40. Standard ACL</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">access-list 10 permit 192.168.10.0 0.0.0.255</code><span class="cmd-meaning">番号付きACLに通信条件を追加する。permitは許可、denyは拒否。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/0</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip access-group 10 in</code><span class="cmd-meaning">ACL 10をこのインターフェースの受信方向に適用する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">送信元IPだけを条件にする。末尾に暗黙のdenyがある。</p></div>
+<div class="card"><h3>41. Extended ACL</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">access-list 101 permit tcp 192.168.10.0 0.0.0.255 any eq 80</code><span class="cmd-meaning">番号付きACLに通信条件を追加する。permitは許可、denyは拒否。</span></div><div class="cmd-row"><code class="cmd-code">access-list 101 permit tcp 192.168.10.0 0.0.0.255 any eq 443</code><span class="cmd-meaning">番号付きACLに通信条件を追加する。permitは許可、denyは拒否。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/0</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip access-group 101 in</code><span class="cmd-meaning">ACL 101をこのインターフェースの受信方向に適用する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">送信元・宛先・プロトコル・ポート番号を指定できる。ACLの順序が重要。</p></div>
+<div class="card"><h3>42. Named ACL</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">ip access-list extended WEB-ONLY</code><span class="cmd-meaning">名前付きACLを作成し、そのACLの編集モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> permit tcp 192.168.10.0 0.0.0.255 any eq 80</code><span class="cmd-meaning">条件に一致するTCP通信を許可する。eqはポート番号指定。</span></div><div class="cmd-row"><code class="cmd-code"> permit tcp 192.168.10.0 0.0.0.255 any eq 443</code><span class="cmd-meaning">条件に一致するTCP通信を許可する。eqはポート番号指定。</span></div><div class="cmd-row"><code class="cmd-code"> deny ip any any</code><span class="cmd-meaning">条件に一致するすべてのIP通信を拒否する。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/0</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip access-group WEB-ONLY in</code><span class="cmd-meaning">名前付きACL WEB-ONLYを受信方向に適用する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div></div>
+<div class="card"><h3>43. ACL解除・適用方向変更</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/0</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> no ip access-group 101 in</code><span class="cmd-meaning">先頭のnoにより、対象機能を無効化または設定を解除する。</span></div><div class="cmd-row"><code class="cmd-code"> ip access-group 101 out</code><span class="cmd-meaning">ACL 101をこのインターフェースの送信方向に適用する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">誤った方向に適用されていないか確認する。既存ACLの削除・変更前に影響範囲を確認。</p></div>
+<div class="card"><h3>44. VTY接続制限</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">access-list 10 permit 192.168.10.0 0.0.0.255</code><span class="cmd-meaning">番号付きACLに通信条件を追加する。permitは許可、denyは拒否。</span></div><div class="cmd-row"><code class="cmd-code">line vty 0 4</code><span class="cmd-meaning">リモート管理接続（VTY）の設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> access-class 10 in</code><span class="cmd-meaning">VTYへの接続元を指定ACLで制限する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div></div>
+<div class="card"><h3>45. Port Security</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">interface fastEthernet 0/5</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> switchport mode access</code><span class="cmd-meaning">ポートをAccessモードに固定する。</span></div><div class="cmd-row"><code class="cmd-code"> switchport port-security</code><span class="cmd-meaning">ポートセキュリティを有効にする。</span></div><div class="cmd-row"><code class="cmd-code"> switchport port-security maximum 2</code><span class="cmd-meaning">ポートで許可するMACアドレスの最大数を設定する。</span></div><div class="cmd-row"><code class="cmd-code"> switchport port-security mac-address sticky</code><span class="cmd-meaning">学習したMACアドレスをsticky方式で設定に記録する。</span></div><div class="cmd-row"><code class="cmd-code"> switchport port-security violation restrict</code><span class="cmd-meaning">違反フレームを破棄し、違反カウンタを増やす（ポート自体は通常停止しない）。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">Port Securityはアクセスポートで使用。機種・Packet Tracerモデルにより対応機能が異なる。</p></div>
+<div class="card"><h3>46. SSHサーバー設定</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">hostname SW1</code><span class="cmd-meaning">機器のホスト名を設定する。</span></div><div class="cmd-row"><code class="cmd-code">ip domain-name example.local</code><span class="cmd-meaning">SSH鍵生成などに使うドメイン名を設定する。</span></div><div class="cmd-row"><code class="cmd-code">username admin secret StrongPassword</code><span class="cmd-meaning">ローカルユーザーと暗号化されたパスワード（secret）を登録する。</span></div><div class="cmd-row"><code class="cmd-code">crypto key generate rsa</code><span class="cmd-meaning">SSHで使用するRSA鍵を生成する。</span></div><div class="cmd-row"><code class="cmd-code">! 鍵長を聞かれたら対応値を入力（例：1024）</code><span class="cmd-meaning">設定例の補足コメント。Cisco IOSでは実行コマンドではない。</span></div><div class="cmd-row"><code class="cmd-code">ip ssh version 2</code><span class="cmd-meaning">SSHバージョン2を使用する。</span></div><div class="cmd-row"><code class="cmd-code">line vty 0 4</code><span class="cmd-meaning">リモート管理接続（VTY）の設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> login local</code><span class="cmd-meaning">ローカルユーザーDBのユーザー名・パスワードで認証する。</span></div><div class="cmd-row"><code class="cmd-code"> transport input ssh</code><span class="cmd-meaning">VTYへの接続をSSHのみに制限する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">機器によってRSA鍵長・コマンド対応が異なる。Telnetを許可しない場合はtransport input ssh。</p></div>
+<div class="card"><h3>47. Console / Enable Password</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">enable secret EnablePassword</code><span class="cmd-meaning">特権EXECモードへ入るための暗号化パスワードを設定する。</span></div><div class="cmd-row"><code class="cmd-code">line console 0</code><span class="cmd-meaning">コンソール接続の設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> password ConsolePassword</code><span class="cmd-meaning">現在のline設定対象に接続する際のパスワードを設定する。</span></div><div class="cmd-row"><code class="cmd-code"> login</code><span class="cmd-meaning">回線接続時に設定されたパスワード認証を要求する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">enable secretは特権EXECモードへの認証。console passwordはコンソール接続時の認証。</p></div>
+<div class="card"><h3>48. DHCP Snooping（対応スイッチのみ）</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">ip dhcp snooping</code><span class="cmd-meaning">DHCP Snooping機能を全体で有効にする。</span></div><div class="cmd-row"><code class="cmd-code">ip dhcp snooping vlan 10</code><span class="cmd-meaning">VLAN 10でDHCP Snoopingを有効にする。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/1</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip dhcp snooping trust</code><span class="cmd-meaning">DHCPサーバー側など、正規DHCP応答を許可するポートに設定する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">正規DHCPサーバー側へ向かうポートをtrustにする。誤設定するとDHCPが遮断される。</p></div>
+<div class="card"><h3>49. Dynamic ARP Inspection（対応スイッチのみ）</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">ip arp inspection vlan 10</code><span class="cmd-meaning">VLAN 10でDynamic ARP Inspectionを有効にする。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/1</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip arp inspection trust</code><span class="cmd-meaning">ARP検査を信頼して通過させるポートに設定する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">DHCP Snooping binding等を利用する構成が一般的。対応状況とtrustポートを確認。</p></div>
 </section>
 
 <section id="redundancy">
 <h2>⑤ 冗長化・可用性の基本の型</h2>
-<div class="card"><h3>50. HSRP</h3><pre>configure terminal
-interface gigabitEthernet 0/0
- ip address 192.168.10.2 255.255.255.0
- standby 10 ip 192.168.10.1
- standby 10 priority 110
- standby 10 preempt
-end</pre><p class="note">対向ルーターにも同じグループ番号・仮想IPを設定し、実IPとPriorityを変える。端末のGWは仮想IP。</p></div>
-<div class="card"><h3>51. VRRP（対応機種のみ）</h3><pre>configure terminal
-interface gigabitEthernet 0/0
- ip address 192.168.10.2 255.255.255.0
- vrrp 10 ip 192.168.10.1
- vrrp 10 priority 110
- vrrp 10 preempt
-end</pre><p class="note">Packet Tracerの機種・IOSによって未対応の場合がある。</p></div>
-<div class="card"><h3>52. GLBP（対応機種のみ）</h3><pre>configure terminal
-interface gigabitEthernet 0/0
- ip address 192.168.10.2 255.255.255.0
- glbp 10 ip 192.168.10.1
- glbp 10 priority 110
- glbp 10 preempt
-end</pre><p class="note">Packet Tracerの機種・IOSによって未対応の場合がある。</p></div>
-<div class="card"><h3>53. STP Root Primary / Secondary</h3><pre>configure terminal
-spanning-tree vlan 10 root primary
-! セカンダリ側
-spanning-tree vlan 10 root secondary
-end</pre></div>
-<div class="card"><h3>54. EtherChannel（PAgP）</h3><pre>configure terminal
-interface range fastEthernet 0/1 - 2
- switchport mode trunk
- channel-group 1 mode desirable
-interface port-channel 1
- switchport mode trunk
-end</pre><p class="note">PAgPはCisco独自。対向側はdesirableまたはauto。LACPを使う場合はactive/passive。</p></div>
+<div class="card"><h3>50. HSRP</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/0</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip address 192.168.10.2 255.255.255.0</code><span class="cmd-meaning">インターフェースにIPv4アドレスとサブネットマスクを設定する。</span></div><div class="cmd-row"><code class="cmd-code"> standby 10 ip 192.168.10.1</code><span class="cmd-meaning">HSRPグループの仮想IPアドレスを設定する。</span></div><div class="cmd-row"><code class="cmd-code"> standby 10 priority 110</code><span class="cmd-meaning">HSRPの優先度を設定する。数値が大きいルーターがActiveになりやすい。</span></div><div class="cmd-row"><code class="cmd-code"> standby 10 preempt</code><span class="cmd-meaning">優先度の高いルーターが復帰した際にActiveへ戻れるようにする。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">対向ルーターにも同じグループ番号・仮想IPを設定し、実IPとPriorityを変える。端末のGWは仮想IP。</p></div>
+<div class="card"><h3>51. VRRP（対応機種のみ）</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/0</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip address 192.168.10.2 255.255.255.0</code><span class="cmd-meaning">インターフェースにIPv4アドレスとサブネットマスクを設定する。</span></div><div class="cmd-row"><code class="cmd-code"> vrrp 10 ip 192.168.10.1</code><span class="cmd-meaning">VRRPグループの仮想IPアドレスを設定する。</span></div><div class="cmd-row"><code class="cmd-code"> vrrp 10 priority 110</code><span class="cmd-meaning">VRRPの優先度を設定する。</span></div><div class="cmd-row"><code class="cmd-code"> vrrp 10 preempt</code><span class="cmd-meaning">優先度の高いルーターが復帰した際にMasterへ戻れるようにする。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">Packet Tracerの機種・IOSによって未対応の場合がある。</p></div>
+<div class="card"><h3>52. GLBP（対応機種のみ）</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">interface gigabitEthernet 0/0</code><span class="cmd-meaning">指定した物理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> ip address 192.168.10.2 255.255.255.0</code><span class="cmd-meaning">インターフェースにIPv4アドレスとサブネットマスクを設定する。</span></div><div class="cmd-row"><code class="cmd-code"> glbp 10 ip 192.168.10.1</code><span class="cmd-meaning">GLBPグループの仮想IPアドレスを設定する。</span></div><div class="cmd-row"><code class="cmd-code"> glbp 10 priority 110</code><span class="cmd-meaning">GLBPの優先度を設定する。</span></div><div class="cmd-row"><code class="cmd-code"> glbp 10 preempt</code><span class="cmd-meaning">優先度の高いルーターが復帰した際にActive役割を取り戻せるようにする。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">Packet Tracerの機種・IOSによって未対応の場合がある。</p></div>
+<div class="card"><h3>53. STP Root Primary / Secondary</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">spanning-tree vlan 10 root primary</code><span class="cmd-meaning">VLAN 10のSTP Root Bridgeになるよう優先度を自動調整する。</span></div><div class="cmd-row"><code class="cmd-code">! セカンダリ側</code><span class="cmd-meaning">設定例の補足コメント。Cisco IOSでは実行コマンドではない。</span></div><div class="cmd-row"><code class="cmd-code">spanning-tree vlan 10 root secondary</code><span class="cmd-meaning">VLAN 10の予備Root Bridgeになるよう優先度を調整する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div></div>
+<div class="card"><h3>54. EtherChannel（PAgP）</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">interface range fastEthernet 0/1 - 2</code><span class="cmd-meaning">指定した複数の物理インターフェースをまとめて設定対象にする。</span></div><div class="cmd-row"><code class="cmd-code"> switchport mode trunk</code><span class="cmd-meaning">ポートをTrunkモードに固定する。</span></div><div class="cmd-row"><code class="cmd-code"> channel-group 1 mode desirable</code><span class="cmd-meaning">PAgPをDesirableモードで開始し、EtherChannelグループ1へ参加させる。</span></div><div class="cmd-row"><code class="cmd-code">interface port-channel 1</code><span class="cmd-meaning">指定したPort-channel論理インターフェースの設定モードへ入る。</span></div><div class="cmd-row"><code class="cmd-code"> switchport mode trunk</code><span class="cmd-meaning">ポートをTrunkモードに固定する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div></div><p class="note">PAgPはCisco独自。対向側はdesirableまたはauto。LACPを使う場合はactive/passive。</p></div>
 </section>
 
 <section id="checks">
 <h2>⑥ 確認コマンド集</h2>
-<div class="card"><h3>基本・インターフェース</h3><pre>show running-config
-show startup-config
-show ip interface brief
-show interfaces
-show interfaces status
-show version</pre></div>
-<div class="card"><h3>VLAN / Trunk / STP / EtherChannel</h3><pre>show vlan brief
-show interfaces trunk
-show spanning-tree
-show etherchannel summary
-show interfaces switchport</pre></div>
-<div class="card"><h3>ルーティング</h3><pre>show ip route
-show ip protocols
-show ip ospf neighbor
-show ip ospf interface brief
-show ip eigrp neighbors
-show ip rip database
-show ip bgp summary
-show ip bgp</pre></div>
-<div class="card"><h3>DHCP / NAT / ACL</h3><pre>show ip dhcp pool
-show ip dhcp binding
-show ip dhcp conflict
-show ip nat translations
-show ip nat statistics
-show access-lists
-show ip interface</pre></div>
-<div class="card"><h3>IPv6 / セキュリティ / 冗長化</h3><pre>show ipv6 interface brief
-show ipv6 route
-show port-security
-show port-security interface
-show standby brief
-show vrrp
-show glbp</pre><p class="note">機種・IOSによってshowコマンドの対応状況は異なる。</p></div>
-<div class="card"><h3>疎通・経路確認</h3><pre>ping 192.168.1.1
-traceroute 192.168.1.1
-show arp
-show mac address-table</pre></div>
+<div class="card"><h3>基本・インターフェース</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">show running-config</code><span class="cmd-meaning">現在動作中の設定（RAM上）を表示する。</span></div><div class="cmd-row"><code class="cmd-code">show startup-config</code><span class="cmd-meaning">次回起動時に読み込む保存済み設定を表示する。</span></div><div class="cmd-row"><code class="cmd-code">show ip interface brief</code><span class="cmd-meaning">IPv4アドレスと各インターフェースの状態を一覧表示する。</span></div><div class="cmd-row"><code class="cmd-code">show interfaces</code><span class="cmd-meaning">インターフェースの詳細状態・カウンタ・エラーを表示する。</span></div><div class="cmd-row"><code class="cmd-code">show interfaces status</code><span class="cmd-meaning">スイッチポートの接続状態やVLAN等を一覧表示する。</span></div><div class="cmd-row"><code class="cmd-code">show version</code><span class="cmd-meaning">機種、IOS、稼働時間、メモリ等を表示する。</span></div></div></div>
+<div class="card"><h3>VLAN / Trunk / STP / EtherChannel</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">show vlan brief</code><span class="cmd-meaning">VLAN一覧と所属アクセスポートを表示する。</span></div><div class="cmd-row"><code class="cmd-code">show interfaces trunk</code><span class="cmd-meaning">Trunkポート、Native VLAN、許可VLAN等を表示する。</span></div><div class="cmd-row"><code class="cmd-code">show spanning-tree</code><span class="cmd-meaning">STPのRoot情報やポート状態を表示する。</span></div><div class="cmd-row"><code class="cmd-code">show etherchannel summary</code><span class="cmd-meaning">EtherChannelのグループ・プロトコル・メンバー状態を表示する。</span></div><div class="cmd-row"><code class="cmd-code">show interfaces switchport</code><span class="cmd-meaning">ポートのAccess/Trunk等のスイッチポート設定を表示する。</span></div></div></div>
+<div class="card"><h3>ルーティング</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">show ip route</code><span class="cmd-meaning">IPv4ルーティングテーブルを表示する。</span></div><div class="cmd-row"><code class="cmd-code">show ip protocols</code><span class="cmd-meaning">動作中のルーティングプロトコルと関連設定を表示する。</span></div><div class="cmd-row"><code class="cmd-code">show ip ospf neighbor</code><span class="cmd-meaning">OSPFネイバーと隣接状態を表示する。</span></div><div class="cmd-row"><code class="cmd-code">show ip ospf interface brief</code><span class="cmd-meaning">OSPFが有効なインターフェースとArea等を一覧表示する。</span></div><div class="cmd-row"><code class="cmd-code">show ip eigrp neighbors</code><span class="cmd-meaning">EIGRPネイバー一覧を表示する。</span></div><div class="cmd-row"><code class="cmd-code">show ip rip database</code><span class="cmd-meaning">RIPが保持する経路データベースを表示する。</span></div><div class="cmd-row"><code class="cmd-code">show ip bgp summary</code><span class="cmd-meaning">BGPピア状態と受信プレフィックス数等を要約表示する。</span></div><div class="cmd-row"><code class="cmd-code">show ip bgp</code><span class="cmd-meaning">BGPテーブルを表示する。</span></div></div></div>
+<div class="card"><h3>DHCP / NAT / ACL</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">show ip dhcp pool</code><span class="cmd-meaning">DHCPプールの割り当て状況を表示する。</span></div><div class="cmd-row"><code class="cmd-code">show ip dhcp binding</code><span class="cmd-meaning">DHCPで割り当て済みのIPとクライアント情報を表示する。</span></div><div class="cmd-row"><code class="cmd-code">show ip dhcp conflict</code><span class="cmd-meaning">DHCP割り当て時に検出されたIPアドレス競合を表示する。</span></div><div class="cmd-row"><code class="cmd-code">show ip nat translations</code><span class="cmd-meaning">NAT変換テーブルを表示する。</span></div><div class="cmd-row"><code class="cmd-code">show ip nat statistics</code><span class="cmd-meaning">NATの統計情報と設定状況を表示する。</span></div><div class="cmd-row"><code class="cmd-code">show access-lists</code><span class="cmd-meaning">ACLの条件と一致カウンタを表示する。</span></div><div class="cmd-row"><code class="cmd-code">show ip interface</code><span class="cmd-meaning">IPv4インターフェース情報と適用ACL等を表示する。</span></div></div></div>
+<div class="card"><h3>IPv6 / セキュリティ / 冗長化</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">show ipv6 interface brief</code><span class="cmd-meaning">IPv6アドレスとインターフェース状態を一覧表示する。</span></div><div class="cmd-row"><code class="cmd-code">show ipv6 route</code><span class="cmd-meaning">IPv6ルーティングテーブルを表示する。</span></div><div class="cmd-row"><code class="cmd-code">show port-security</code><span class="cmd-meaning">ポートセキュリティの状態を表示する。</span></div><div class="cmd-row"><code class="cmd-code">show port-security interface</code><span class="cmd-meaning">指定インターフェースのポートセキュリティ詳細を表示する。</span></div><div class="cmd-row"><code class="cmd-code">show standby brief</code><span class="cmd-meaning">HSRPグループとActive/Standby状態を一覧表示する。</span></div><div class="cmd-row"><code class="cmd-code">show vrrp</code><span class="cmd-meaning">VRRPの状態を表示する。</span></div><div class="cmd-row"><code class="cmd-code">show glbp</code><span class="cmd-meaning">GLBPの状態を表示する。</span></div></div><p class="note">機種・IOSによってshowコマンドの対応状況は異なる。</p></div>
+<div class="card"><h3>疎通・経路確認</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">ping 192.168.1.1</code><span class="cmd-meaning">宛先へICMP Echoを送信し、IPレベルの疎通を確認する。</span></div><div class="cmd-row"><code class="cmd-code">traceroute 192.168.1.1</code><span class="cmd-meaning">宛先までの経路上にあるルーター（Hop）を順番に調べる。</span></div><div class="cmd-row"><code class="cmd-code">show arp</code><span class="cmd-meaning">IPv4アドレスとMACアドレスのARP対応表を表示する。</span></div><div class="cmd-row"><code class="cmd-code">show mac address-table</code><span class="cmd-meaning">スイッチが学習したMACアドレスとポート/VLANを表示する。</span></div></div></div>
 </section>
 
 <section id="reference">
 <h2>⑦ 早見表</h2>
-<div class="card"><h3>設定モード早見表</h3><pre>Router>                 User EXEC
-Router#                 Privileged EXEC
-Router(config)#         Global Configuration
-Router(config-if)#      Interface Configuration
-Router(config-router)#  Routing Process Configuration
-Router(config-line)#    Line Configuration
-Router(dhcp-config)#    DHCP Pool Configuration</pre><p class="note">代表的なプロンプト表記。機種・設定対象により異なる。</p></div>
-<div class="card"><h3>Wildcard Mask早見表</h3><pre>/24  255.255.255.0       0.0.0.255
-/25  255.255.255.128     0.0.0.127
-/26  255.255.255.192     0.0.0.63
-/27  255.255.255.224     0.0.0.31
-/28  255.255.255.240     0.0.0.15
-/29  255.255.255.248     0.0.0.7
-/30  255.255.255.252     0.0.0.3
-/32  255.255.255.255     0.0.0.0</pre></div>
-<div class="card"><h3>よく使う基本操作</h3><pre>enable
-configure terminal
-end
-exit
-copy running-config startup-config
-write memory
-reload</pre><p class="note">保存コマンドは競技ルール・作業指示に従う。reloadは未保存設定が失われる可能性があるため注意。</p></div>
-<div class="card"><h3>サブネット早見メモ</h3><pre>/24 = 256 addresses, 254 usable (通常のIPv4 LAN)
-/25 = 128 addresses, 126 usable
-/26 = 64 addresses, 62 usable
-/27 = 32 addresses, 30 usable
-/28 = 16 addresses, 14 usable
-/29 = 8 addresses, 6 usable
-/30 = 4 addresses, 2 usable
-/31 = point-to-point用途で利用可能な場合あり
-/32 = host route</pre><p class="note">通常のサブネットではネットワークアドレスとブロードキャストアドレスを除く。/31は対応するPoint-to-Pointリンク等で例外的に利用。</p></div>
+<div class="card"><h3>設定モード早見表</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">Router&gt;                 User EXEC</code><span class="cmd-meaning">CLIのプロンプト例。コマンドではなく、現在の設定モードを示す。</span></div><div class="cmd-row"><code class="cmd-code">Router#                 Privileged EXEC</code><span class="cmd-meaning">CLIのプロンプト例。コマンドではなく、現在の設定モードを示す。</span></div><div class="cmd-row"><code class="cmd-code">Router(config)#         Global Configuration</code><span class="cmd-meaning">CLIのプロンプト例。コマンドではなく、現在の設定モードを示す。</span></div><div class="cmd-row"><code class="cmd-code">Router(config-if)#      Interface Configuration</code><span class="cmd-meaning">CLIのプロンプト例。コマンドではなく、現在の設定モードを示す。</span></div><div class="cmd-row"><code class="cmd-code">Router(config-router)#  Routing Process Configuration</code><span class="cmd-meaning">CLIのプロンプト例。コマンドではなく、現在の設定モードを示す。</span></div><div class="cmd-row"><code class="cmd-code">Router(config-line)#    Line Configuration</code><span class="cmd-meaning">CLIのプロンプト例。コマンドではなく、現在の設定モードを示す。</span></div><div class="cmd-row"><code class="cmd-code">Router(dhcp-config)#    DHCP Pool Configuration</code><span class="cmd-meaning">CLIのプロンプト例。コマンドではなく、現在の設定モードを示す。</span></div></div><p class="note">代表的なプロンプト表記。機種・設定対象により異なる。</p></div>
+<div class="card"><h3>Wildcard Mask早見表</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">/24  255.255.255.0       0.0.0.255</code><span class="cmd-meaning">この行の設定値・引数を指定するコマンド。</span></div><div class="cmd-row"><code class="cmd-code">/25  255.255.255.128     0.0.0.127</code><span class="cmd-meaning">この行の設定値・引数を指定するコマンド。</span></div><div class="cmd-row"><code class="cmd-code">/26  255.255.255.192     0.0.0.63</code><span class="cmd-meaning">この行の設定値・引数を指定するコマンド。</span></div><div class="cmd-row"><code class="cmd-code">/27  255.255.255.224     0.0.0.31</code><span class="cmd-meaning">この行の設定値・引数を指定するコマンド。</span></div><div class="cmd-row"><code class="cmd-code">/28  255.255.255.240     0.0.0.15</code><span class="cmd-meaning">この行の設定値・引数を指定するコマンド。</span></div><div class="cmd-row"><code class="cmd-code">/29  255.255.255.248     0.0.0.7</code><span class="cmd-meaning">この行の設定値・引数を指定するコマンド。</span></div><div class="cmd-row"><code class="cmd-code">/30  255.255.255.252     0.0.0.3</code><span class="cmd-meaning">この行の設定値・引数を指定するコマンド。</span></div><div class="cmd-row"><code class="cmd-code">/32  255.255.255.255     0.0.0.0</code><span class="cmd-meaning">この行の設定値・引数を指定するコマンド。</span></div></div></div>
+<div class="card"><h3>よく使う基本操作</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">enable</code><span class="cmd-meaning">ユーザーEXECから特権EXECモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">configure terminal</code><span class="cmd-meaning">グローバルコンフィグレーションモードへ移行する。</span></div><div class="cmd-row"><code class="cmd-code">end</code><span class="cmd-meaning">設定モードを終了して特権EXECモードへ戻る。</span></div><div class="cmd-row"><code class="cmd-code">exit</code><span class="cmd-meaning">現在の設定階層を1つ上のモードへ戻る。</span></div><div class="cmd-row"><code class="cmd-code">copy running-config startup-config</code><span class="cmd-meaning">現在の設定を起動時設定として保存する。</span></div><div class="cmd-row"><code class="cmd-code">write memory</code><span class="cmd-meaning">現在のrunning-configをstartup-configへ保存する。</span></div><div class="cmd-row"><code class="cmd-code">reload</code><span class="cmd-meaning">機器を再起動する。未保存設定は失われる可能性がある。</span></div></div><p class="note">保存コマンドは競技ルール・作業指示に従う。reloadは未保存設定が失われる可能性があるため注意。</p></div>
+<div class="card"><h3>サブネット早見メモ</h3><div class="cmd-list" role="group" aria-label="コマンドと意味"><div class="cmd-row"><code class="cmd-code">/24 = 256 addresses, 254 usable (通常のIPv4 LAN)</code><span class="cmd-meaning">この行の設定値・引数を指定するコマンド。</span></div><div class="cmd-row"><code class="cmd-code">/25 = 128 addresses, 126 usable</code><span class="cmd-meaning">この行の設定値・引数を指定するコマンド。</span></div><div class="cmd-row"><code class="cmd-code">/26 = 64 addresses, 62 usable</code><span class="cmd-meaning">この行の設定値・引数を指定するコマンド。</span></div><div class="cmd-row"><code class="cmd-code">/27 = 32 addresses, 30 usable</code><span class="cmd-meaning">この行の設定値・引数を指定するコマンド。</span></div><div class="cmd-row"><code class="cmd-code">/28 = 16 addresses, 14 usable</code><span class="cmd-meaning">この行の設定値・引数を指定するコマンド。</span></div><div class="cmd-row"><code class="cmd-code">/29 = 8 addresses, 6 usable</code><span class="cmd-meaning">この行の設定値・引数を指定するコマンド。</span></div><div class="cmd-row"><code class="cmd-code">/30 = 4 addresses, 2 usable</code><span class="cmd-meaning">この行の設定値・引数を指定するコマンド。</span></div><div class="cmd-row"><code class="cmd-code">/31 = point-to-point用途で利用可能な場合あり</code><span class="cmd-meaning">この行の設定値・引数を指定するコマンド。</span></div><div class="cmd-row"><code class="cmd-code">/32 = host route</code><span class="cmd-meaning">この行の設定値・引数を指定するコマンド。</span></div></div><p class="note">通常のサブネットではネットワークアドレスとブロードキャストアドレスを除く。/31は対応するPoint-to-Pointリンク等で例外的に利用。</p></div>
 </section>
 
 </div>
