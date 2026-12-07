@@ -67,7 +67,12 @@ html:not(.tiger-unlocked) body{visibility:hidden!important}
 </style>
 <script>
 (function(){
-  const password = '';
+  const lockEnabled = false; // Set true to restore password protection.
+  if (!lockEnabled) {
+    document.documentElement.classList.add('tiger-unlocked');
+    return;
+  }
+  const password = 'yamachan';
   let buffer = '';
   function unlock(e){
     if(e.ctrlKey || e.altKey || e.metaKey || e.isComposing || e.repeat) return;
